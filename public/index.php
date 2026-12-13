@@ -5,6 +5,7 @@ use App\Core\Database;
 use App\Core\Env;
 use App\Controllers\ApiController;
 use App\Repositories\InvoiceRepository;
+use App\Repositories\LocalProductRepository;
 use App\Repositories\ProductRepository;
 use App\Services\InvoiceService;
 
@@ -28,12 +29,12 @@ if ($uri === '//') $uri = '/';
 
 try {
     if (str_starts_with($uri, '/api/')) {
-        $isProductSearch = $uri === '/api/products';
-        $appDb = $isProductSearch ? null : Database::connect($config['app']);
-        $sourceDb = $isProductSearch ? Database::connect($config['rahkaran']) : null;
+        $appDb = Database::connect($config['app']);
+        $sourceDb = $uri === '/api/products' ? Database::connect($config['rahkaran']) : null;
         $controller = new ApiController(
             new ProductRepository($sourceDb ?? $appDb),
-            $appDb ? new InvoiceRepository($appDb) : null,
+            new LocalProductRepository($appDb),
+            new InvoiceRepository($appDb),
             new InvoiceService()
         );
         $controller->dispatch($_SERVER['REQUEST_METHOD'] ?? 'GET', $uri);
@@ -62,7 +63,7 @@ try {
 <body>
 <header class="topbar">
   <div class="brand"><span class="brand-mark">PF</span><span><strong>پیش‌فاکتور</strong><small>مدیریت و صدور پیش‌فاکتور</small></span></div>
-  <div class="topbar-actions"><span class="connection-state"><i></i> فضای کاری</span><button id="settingsButton" class="button button-quiet" type="button"><span class="button-icon">⚙</span> تنظیمات فروشنده</button></div>
+  <div class="topbar-actions"><span class="connection-state"><i></i> فضای کاری</span><button id="localProductButton" class="button button-quiet" type="button">ثبت کالای جدید</button><button id="settingsButton" class="button button-quiet" type="button"><span class="button-icon">⚙</span> تنظیمات فروشنده</button></div>
 </header>
 <main class="page-shell">
   <section class="page-intro"><div><p class="eyebrow">SALES WORKSPACE</p><h1>ساخت پیش‌فاکتور جدید</h1><p class="intro-copy">اطلاعات مشتری و اقلام را وارد کنید؛ پیش‌نمایش سند هم‌زمان به‌روزرسانی می‌شود.</p></div><div class="document-chip"><span class="chip-dot"></span> پیش‌نویس جدید</div></section>
@@ -85,7 +86,7 @@ try {
         </div>
       </section>
       <section class="section-card">
-        <div class="section-heading"><div class="section-title-wrap"><span class="step-number">۲</span><div><h2>افزودن کالا</h2><p>جستجوی مستقیم در اطلاعات راهکاران</p></div></div><span class="source-tag">Rahkaran</span></div>
+        <div class="section-heading"><div class="section-title-wrap"><span class="step-number">۲</span><div><h2>افزودن کالا</h2><p>جستجو در کالاهای ثبت‌شده و اطلاعات راهکاران</p></div></div><span class="source-tag">راهکاران + محلی</span></div>
         <div class="search-box"><span class="search-symbol">⌕</span><input id="productSearch" type="search" placeholder="جستجو با نام یا کد کالا..." autocomplete="off"><span id="searchStatus" class="search-status"></span></div>
         <div id="searchResults" class="results" aria-live="polite"></div>
       </section>
@@ -126,6 +127,17 @@ try {
     <label class="field"><span>نشانی</span><textarea name="address" rows="2"></textarea></label>
     <label class="field"><span>مسیر لوگو (اختیاری)</span><input name="logo_path" placeholder="assets/images/logo.png"></label>
     <div class="dialog-actions"><button type="button" id="saveSettings" class="button button-primary">ذخیره تنظیمات</button><button type="button" id="cancelSettings" class="button button-outline">انصراف</button></div>
+  </form>
+</dialog>
+<dialog id="localProductDialog" class="settings-dialog">
+  <form method="dialog" id="localProductForm">
+    <div class="dialog-heading"><div><span class="preview-kicker">LOCAL PRODUCT</span><h2>ثبت کالای جدید</h2></div><button value="cancel" class="dialog-close" aria-label="بستن">×</button></div>
+    <label class="field"><span>کد کالا</span><input name="product_code" required maxlength="80"></label>
+    <label class="field"><span>نام کالا</span><input name="product_name" required maxlength="300"></label>
+    <label class="field"><span>قیمت واحد (ریال)</span><input name="unit_price" type="number" min="0" step="0.01" required></label>
+    <label class="field"><span>تاریخ ثبت</span><input name="registration_date" type="date" required></label>
+    <div class="dialog-actions"><button type="button" id="saveLocalProduct" class="button button-primary">ذخیره کالا</button><button type="button" id="cancelLocalProduct" class="button button-outline">انصراف</button></div>
+    <p id="localProductMessage" role="status" aria-live="polite"></p>
   </form>
 </dialog>
 <script>window.APP_BASE_PATH = <?= json_encode($base, JSON_UNESCAPED_SLASHES) ?>;</script>
