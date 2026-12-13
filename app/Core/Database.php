@@ -14,7 +14,7 @@ final class Database
             throw new RuntimeException('اطلاعات اتصال دیتابیس در فایل .env تکمیل نشده است.');
         }
         $trust = !empty($config['trust_server_certificate']) ? 'TrustServerCertificate=1;' : 'TrustServerCertificate=0;';
-        $dsn = sprintf('sqlsrv:Server=%s;Database=%s;%sCharacterSet=UTF-8', $config['host'], $config['database'], $trust);
+        $dsn = sprintf('sqlsrv:Server=%s;Database=%s;%s', $config['host'], $config['database'], $trust);
         return new PDO($dsn, $config['username'], $config['password'], [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
