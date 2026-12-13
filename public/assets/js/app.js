@@ -100,6 +100,10 @@
     const trigger = event.target.closest('[data-calendar]');
     if (trigger) {
       calendarTarget = trigger.dataset.calendar;
+      // A native modal dialog is rendered in the browser's top layer. Keep its
+      // calendar inside that dialog so the calendar is also rendered above the page.
+      const calendarHost = calendarTarget === 'registration_date' ? $('localProductDialog') : document.body;
+      if (calendar.parentElement !== calendarHost) calendarHost.appendChild(calendar);
       const selected = $(calendarTarget).value ? isoToDate($(calendarTarget).value) : new Date();
       calendarMonth = jalaliMonthStart(selected);
       renderJalaliCalendar();
