@@ -47,20 +47,17 @@ final class InvoiceRepository
                    OR ISNULL(CustomerName, N'') LIKE ?
                    OR ISNULL(CustomerPhone, N'') LIKE ?
                 ORDER BY CreatedAt DESC, InvoiceId DESC";
-        $stmt = sqlsrv_query($this->db, $sql, [$like, $like, $like, $like]);
-        if ($stmt === false) {
-            throw new RuntimeException($this->sqlsrvError('جستجوی پیش‌فاکتورها ناموفق بود.'));
-        }
-        $rows = [];
-        while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$like, $like, $like, $like]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($rows as &$row) {
             foreach (['InvoiceDate', 'CreatedAt'] as $field) {
                 if (($row[$field] ?? null) instanceof \DateTimeInterface) {
                     $row[$field] = $row[$field]->format($field === 'InvoiceDate' ? 'Y-m-d' : 'Y-m-d H:i:s');
                 }
             }
-            $rows[] = $row;
         }
-        sqlsrv_free_stmt($stmt);
+        unset($row);
         return $rows;
     }
 
