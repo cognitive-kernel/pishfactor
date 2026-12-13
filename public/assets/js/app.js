@@ -4,6 +4,14 @@
   const api = (path) => base + path;
   const state = { items: [] };
   const money = (value) => new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 }).format(Number(value || 0));
+  const displayProductDate = (value) => {
+    const date = String(value ?? '').trim();
+    if (!date) return '—';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date(date + 'T12:00:00'));
+    }
+    return date;
+  };
   const message = (text, type = '') => { $('message').textContent = text; $('message').className = type; };
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -64,8 +72,9 @@
       $('searchStatus').textContent = 'در حال جستجو...';
       try {
         const data = await request('/api/products?q=' + encodeURIComponent(term));
-        $('searchResults').innerHTML = data.items.map(item => `<div class="result">
-          <div><strong>${escapeHtml(item.ProductName)}</strong><br><small>${escapeHtml(item.ProductCode)} | آخرین قیمت: ${money(item.UnitPrice)} | تاریخ: ${escapeHtml(item.PriceDate || '—')}</small></div>
+        const items = Array.isArray(data?.items) ? data.items : [];
+        $('searchResults').innerHTML = items.map(item => `<div class="result">
+          <div><strong>${escapeHtml(item.ProductName)}</strong><br><small>${escapeHtml(item.ProductCode)} | آخرین قیمت: ${money(item.UnitPrice)} | تاریخ: ${escapeHtml(displayProductDate(item.PriceDate))}</small></div>
           <button data-add="${escapeHtml(item.ProductCode)}" data-name="${escapeHtml(item.ProductName)}" data-price="${Number(item.UnitPrice)}">افزودن</button>
         </div>`).join('') || '<p class="muted">کالایی پیدا نشد.</p>';
         $('searchStatus').textContent = '';
@@ -116,5 +125,68 @@
       $('settingsDialog').close(); message('تنظیمات فروشنده ذخیره شد.', 'success');
     } catch (error) { message(error.message, 'error'); }
   });
+
+  const localProductDialog = $('localProductDialog');
+  const localProductForm = $('localProductForm');
+  $('localProductButton').addEventListener('click', () => {
+    localProductForm.reset();
+    localProductForm.elements.registration_date.value = new Date().toISOString().slice(0, 10);
+    localProductForm.elements.product_code.readOnly = false;
+    localProductForm.elements.product_name.readOnly = false;
+    $('localProductSearch').value = '';
+    $('localProductSearchResults').innerHTML = '';
+    $('localProductMessage').textContent = '';
+    localProductDialog.showModal();
+  });
+  $('cancelLocalProduct').addEventListener('click', () => localProductDialog.close());
+
+  let localProductSearchTimer;
+  $('localProductSearch').addEventListener('input', () => {
+    clearTimeout(localProductSearchTimer);
+    const term = $('localProductSearch').value.trim();
+    if (!term) { $('localProductSearchResults').innerHTML = ''; return; }
+    localProductSearchTimer = setTimeout(async () => {
+      try {
+        const data = await request('/api/local-products?q=' + encodeURIComponent(term));
+        const items = Array.isArray(data?.items) ? data.items : [];
+        $('localProductSearchResults').innerHTML = items.length ? items.map(item =>
+          '<div class="result"><div><strong>' + escapeHtml(item.ProductName) + '</strong><small>' +
+          escapeHtml(item.ProductCode) + ' · آخرین قیمت: ' + money(item.UnitPrice) + ' ریال · تاریخ: ' +
+          escapeHtml(displayProductDate(item.PriceDate)) + '</small></div><button type="button" data-select-local="' +
+          escapeHtml(item.ProductCode) + '" data-name="' + escapeHtml(item.ProductName) + '" data-price="' +
+          Number(item.UnitPrice) + '">ویرایش قیمت</button></div>'
+        ).join('') : '<p class="muted">کالای ثبت‌شده‌ای پیدا نشد.</p>';
+      } catch (error) {
+        $('localProductSearchResults').innerHTML = '<p class="error">' + escapeHtml(error.message) + '</p>';
+      }
+    }, 250);
+  });
+  $('localProductSearchResults').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-select-local]');
+    if (!button) return;
+    localProductForm.elements.product_code.value = button.dataset.selectLocal;
+    localProductForm.elements.product_name.value = button.dataset.name;
+    localProductForm.elements.unit_price.value = button.dataset.price;
+    localProductForm.elements.product_code.readOnly = true;
+    localProductForm.elements.product_name.readOnly = true;
+    $('localProductMessage').textContent = 'کالا انتخاب شد؛ قیمت جدید و تاریخ ثبت را وارد کنید.';
+    $('localProductSearchResults').innerHTML = '';
+  });
+  $('saveLocalProduct').addEventListener('click', async () => {
+    if (!localProductForm.reportValidity()) return;
+    const data = Object.fromEntries(new FormData(localProductForm).entries());
+    data.unit_price = Number(data.unit_price);
+    try {
+      await request('/api/local-products', {method:'POST', body:JSON.stringify(data)});
+      localProductDialog.close();
+      $('productSearch').value = data.product_code;
+      $('productSearch').dispatchEvent(new Event('input'));
+      message('کالا و سابقه قیمت با موفقیت ثبت شد.', 'success');
+    } catch (error) {
+      $('localProductMessage').textContent = error.message;
+      $('localProductMessage').className = 'error';
+    }
+  });
+
   renderItems();
 })();

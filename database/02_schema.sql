@@ -64,3 +64,48 @@ BEGIN
     );
 END;
 GO
+
+
+/* User-maintained products and append-only price history. */
+IF OBJECT_ID(N'dbo.LocalProducts', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.LocalProducts (
+        LocalProductId BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_LocalProducts PRIMARY KEY,
+        ProductCode NVARCHAR(80) NOT NULL,
+        ProductName NVARCHAR(300) NOT NULL,
+        UnitPrice DECIMAL(19,2) NOT NULL,
+        RegistrationDate DATE NOT NULL,
+        CreatedAt DATETIME2(0) NOT NULL CONSTRAINT DF_LocalProducts_CreatedAt DEFAULT (SYSDATETIME()),
+        CONSTRAINT CK_LocalProducts_UnitPrice CHECK (UnitPrice >= 0)
+    );
+    CREATE UNIQUE INDEX UX_LocalProducts_ProductCode ON dbo.LocalProducts(ProductCode);
+    CREATE INDEX IX_LocalProducts_Search ON dbo.LocalProducts(ProductName, RegistrationDate DESC);
+END;
+GO
+
+IF OBJECT_ID(N'dbo.LocalProductPriceHistory', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.LocalProductPriceHistory (
+        LocalProductPriceHistoryId BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_LocalProductPriceHistory PRIMARY KEY,
+        LocalProductId BIGINT NOT NULL,
+        UnitPrice DECIMAL(19,2) NOT NULL,
+        RegistrationDate DATE NOT NULL,
+        CreatedAt DATETIME2(0) NOT NULL CONSTRAINT DF_LocalProductPriceHistory_CreatedAt DEFAULT (SYSDATETIME()),
+        CONSTRAINT FK_LocalProductPriceHistory_LocalProducts FOREIGN KEY (LocalProductId)
+            REFERENCES dbo.LocalProducts(LocalProductId),
+        CONSTRAINT CK_LocalProductPriceHistory_UnitPrice CHECK (UnitPrice >= 0)
+    );
+    CREATE INDEX IX_LocalProductPriceHistory_Latest
+        ON dbo.LocalProductPriceHistory(LocalProductId, RegistrationDate DESC, LocalProductPriceHistoryId DESC);
+END;
+GO
+
+/* Backfill initial price history for any product created before history tracking existed. */
+INSERT INTO dbo.LocalProductPriceHistory (LocalProductId, UnitPrice, RegistrationDate)
+SELECT p.LocalProductId, p.UnitPrice, p.RegistrationDate
+FROM dbo.LocalProducts AS p
+WHERE NOT EXISTS (
+    SELECT 1 FROM dbo.LocalProductPriceHistory AS h
+    WHERE h.LocalProductId = p.LocalProductId
+);
+GO
