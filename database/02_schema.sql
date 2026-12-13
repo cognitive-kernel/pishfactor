@@ -29,6 +29,16 @@ BEGIN
 END;
 GO
 
+/* Snapshot seller identity on every invoice so later company-setting changes do not alter old documents. */
+IF COL_LENGTH(N'dbo.Invoices', N'SellerCompanyName') IS NULL ALTER TABLE dbo.Invoices ADD SellerCompanyName NVARCHAR(200) NULL;
+IF COL_LENGTH(N'dbo.Invoices', N'SellerEconomicCode') IS NULL ALTER TABLE dbo.Invoices ADD SellerEconomicCode NVARCHAR(50) NULL;
+IF COL_LENGTH(N'dbo.Invoices', N'SellerNationalId') IS NULL ALTER TABLE dbo.Invoices ADD SellerNationalId NVARCHAR(50) NULL;
+IF COL_LENGTH(N'dbo.Invoices', N'SellerRegistrationNumber') IS NULL ALTER TABLE dbo.Invoices ADD SellerRegistrationNumber NVARCHAR(50) NULL;
+IF COL_LENGTH(N'dbo.Invoices', N'SellerPhone') IS NULL ALTER TABLE dbo.Invoices ADD SellerPhone NVARCHAR(50) NULL;
+IF COL_LENGTH(N'dbo.Invoices', N'SellerAddress') IS NULL ALTER TABLE dbo.Invoices ADD SellerAddress NVARCHAR(1000) NULL;
+IF COL_LENGTH(N'dbo.Invoices', N'SellerLogoPath') IS NULL ALTER TABLE dbo.Invoices ADD SellerLogoPath NVARCHAR(500) NULL;
+GO
+
 IF OBJECT_ID(N'dbo.InvoiceItems', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.InvoiceItems (
