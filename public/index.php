@@ -86,6 +86,7 @@ try {
       <label>کرایه حمل (ریال)<input id="freightAmount" type="number" min="0" step="0.01" value="0"></label>
       <div>جمع کالاها: <strong id="subtotal">۰</strong></div>
       <div>مالیات: <strong id="taxAmount">۰</strong></div>
+      <div>کرایه حمل: <strong id="freightDisplay">۰</strong></div>
       <div>مبلغ نهایی: <strong id="totalAmount">۰</strong></div>
     </div>
     <label class="notes">توضیحات<textarea id="notes"></textarea></label>
