@@ -70,6 +70,7 @@ try {
     <div class="section-heading"><div class="section-title-wrap"><span class="step-number">⌕</span><div><h2>جستجوی پیش‌فاکتورهای ثبت‌شده</h2><p>جستجو با شماره پیش‌فاکتور، نام مشتری یا تلفن</p></div></div></div>
     <div class="search-box"><span class="search-symbol">⌕</span><input id="invoiceSearch" type="search" placeholder="شماره پیش‌فاکتور، نام مشتری یا تلفن..." autocomplete="off"><span id="invoiceSearchStatus" class="search-status"></span></div>
     <div id="invoiceSearchResults" class="results" aria-live="polite"></div>
+    <button type="button" id="newInvoice" class="button button-outline new-invoice-button">ایجاد پیش‌فاکتور جدید</button>
   </section>
   <div class="workspace">
     <div class="editor-column">
