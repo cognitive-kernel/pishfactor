@@ -109,7 +109,7 @@
       try {
         const data = await request('/api/products?q=' + encodeURIComponent(term));
         $('searchResults').innerHTML = data.items.map(item => '<div class="result">' +
-          '<div><strong>' + escapeHtml(item.ProductName) + '</strong><small>' + escapeHtml(item.ProductCode) + ' · آخرین قیمت: ' + money(item.UnitPrice) + ' · تاریخ: ' + escapeHtml(item.PriceDate || '—') + '</small></div>' +
+          '<div><strong>' + escapeHtml(item.ProductName) + '</strong><small>' + escapeHtml(item.ProductCode) + ' · ' + (item.Source === 'local' ? 'ثبت‌شده در برنامه' : 'راهکاران') + ' · قیمت: ' + money(item.UnitPrice) + ' ریال · تاریخ: ' + escapeHtml(item.PriceDate || '—') + '</small></div>' +
           '<button type="button" data-add="' + escapeHtml(item.ProductCode) + '" data-name="' + escapeHtml(item.ProductName) + '" data-price="' + Number(item.UnitPrice) + '">افزودن به سند</button></div>'
         ).join('') || '<p class="muted">کالایی پیدا نشد.</p>';
         $('searchStatus').textContent = '';
@@ -242,7 +242,37 @@
     }
   });
 
+
   $('newInvoice').addEventListener('click', () => window.location.reload());
+
+  const localProductDialog = $('localProductDialog');
+  const localProductForm = $('localProductForm');
+  $('localProductButton').addEventListener('click', () => {
+    const dateField = localProductForm.elements.registration_date;
+    if (!dateField.value) {
+      const now = new Date();
+      dateField.value = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    }
+    $('localProductMessage').textContent = '';
+    localProductDialog.showModal();
+  });
+  $('cancelLocalProduct').addEventListener('click', () => localProductDialog.close());
+  $('saveLocalProduct').addEventListener('click', async () => {
+    if (!localProductForm.reportValidity()) return;
+    const data = Object.fromEntries(new FormData(localProductForm).entries());
+    data.unit_price = Number(data.unit_price);
+    try {
+      await request('/api/local-products', {method:'POST', body:JSON.stringify(data)});
+      localProductForm.reset();
+      localProductDialog.close();
+      $('productSearch').value = data.product_code;
+      $('productSearch').dispatchEvent(new Event('input'));
+      message('کالای جدید با موفقیت ثبت شد.', 'success');
+    } catch (error) {
+      $('localProductMessage').textContent = error.message;
+      $('localProductMessage').className = 'error';
+    }
+  });
 
 
   $('settingsButton').addEventListener('click', async () => {
