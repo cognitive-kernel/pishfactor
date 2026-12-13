@@ -4,6 +4,15 @@
   const api = (path) => base + path;
   const state = { items: [], company: {}, previewDate: '', invoiceNumber: '', viewingSaved: false };
   const money = (value) => new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 }).format(Number(value || 0));
+  const displayProductDate = (value) => {
+    const date = String(value ?? '').trim();
+    if (!date) return '—';
+    if (/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+      return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {year:'numeric', month:'2-digit', day:'2-digit'})
+        .format(new Date(date + 'T12:00:00'));
+    }
+    return date;
+  };
   const message = (text, type = '') => { $('message').textContent = text; $('message').className = type; };
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let datePicker = null;
@@ -109,8 +118,9 @@
       $('searchStatus').textContent = 'در حال جستجو...';
       try {
         const data = await request('/api/products?q=' + encodeURIComponent(term));
-        $('searchResults').innerHTML = data.items.map(item => '<div class="result">' +
-          '<div><strong>' + escapeHtml(item.ProductName) + '</strong><small>' + escapeHtml(item.ProductCode) + ' · ' + (item.Source === 'local' ? 'ثبت‌شده در برنامه' : 'راهکاران') + ' · قیمت: ' + money(item.UnitPrice) + ' ریال · تاریخ: ' + escapeHtml(item.PriceDate || '—') + '</small></div>' +
+        const items = Array.isArray(data?.items) ? data.items : [];
+        $('searchResults').innerHTML = items.map(item => '<div class="result">' +
+          '<div><strong>' + escapeHtml(item.ProductName) + '</strong><small>' + escapeHtml(item.ProductCode) + ' · ' + (item.Source === 'local' ? 'ثبت‌شده در برنامه' : 'راهکاران') + ' · قیمت: ' + money(item.UnitPrice) + ' ریال · تاریخ: ' + escapeHtml(displayProductDate(item.PriceDate)) + '</small></div>' +
           '<button type="button" data-add="' + escapeHtml(item.ProductCode) + '" data-name="' + escapeHtml(item.ProductName) + '" data-price="' + Number(item.UnitPrice) + '">افزودن به سند</button></div>'
         ).join('') || '<p class="muted">کالایی پیدا نشد.</p>';
         $('searchStatus').textContent = '';
@@ -302,9 +312,10 @@
     localProductSearchTimer = setTimeout(async () => {
       try {
         const data = await request('/api/local-products?q=' + encodeURIComponent(term));
-        $('localProductSearchResults').innerHTML = data.items.length ? data.items.map(item =>
+        const items = Array.isArray(data?.items) ? data.items : [];
+        $('localProductSearchResults').innerHTML = items.length ? items.map(item =>
           '<div class="result"><div><strong>' + escapeHtml(item.ProductName) + '</strong>' +
-          '<small>' + escapeHtml(item.ProductCode) + ' · آخرین قیمت: ' + money(item.UnitPrice) + ' ریال · تاریخ: ' + escapeHtml(item.PriceDate || '—') + '</small></div>' +
+          '<small>' + escapeHtml(item.ProductCode) + ' · آخرین قیمت: ' + money(item.UnitPrice) + ' ریال · تاریخ: ' + escapeHtml(displayProductDate(item.PriceDate)) + '</small></div>' +
           '<button type="button" data-select-local="' + escapeHtml(item.ProductCode) + '" data-name="' + escapeHtml(item.ProductName) + '" data-price="' + Number(item.UnitPrice) + '">ویرایش قیمت</button></div>'
         ).join('') : '<p class="muted">کالای ثبت‌شده‌ای پیدا نشد.</p>';
       } catch (error) {
