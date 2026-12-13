@@ -31,7 +31,22 @@ final class ApiController
                 foreach ($rahkaranItems as &$item) $item['Source'] = 'Rahkaran';
                 unset($item);
                 $localItems = $this->localProducts->search($term);
-                $this->respond(['items' => array_merge($localItems, $rahkaranItems)]);
+                $latestByCode = [];
+                foreach (array_merge($localItems, $rahkaranItems) as $item) {
+                    $code = trim((string)($item['ProductCode'] ?? ''));
+                    if ($code === '') continue;
+                    $key = mb_strtolower($code);
+                    $current = $latestByCode[$key] ?? null;
+                    $candidateDate = (string)($item['SortDate'] ?? '');
+                    $currentDate = (string)($current['SortDate'] ?? '');
+                    if ($current === null || strcmp($candidateDate, $currentDate) > 0) {
+                        $latestByCode[$key] = $item;
+                    }
+                }
+                $items = array_values($latestByCode);
+                foreach ($items as &$item) unset($item['SortDate']);
+                unset($item);
+                $this->respond(['items' => $items]);
             }
 
             if ($method === 'GET' && $path === '/api/local-products') {
