@@ -7,7 +7,7 @@
   const displayProductDate = (value) => {
     const date = String(value ?? '').trim();
     if (!date) return '—';
-    if (/^\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date(date + 'T12:00:00'));
     }
     return date;
