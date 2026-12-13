@@ -50,13 +50,6 @@
   function findAdjacentJalaliMonth(date, direction) {
     const probe = new Date(date);
     probe.setDate(probe.getDate() + direction * 35);
-    const target = jalaliParts(probe);
-    const candidate = new Date(probe);
-    for (let i = 0; i < 12; i++) {
-      const parts = jalaliParts(candidate);
-      if (parts.year === target.year && parts.month === target.month && parts.day === 1) return candidate;
-      candidate.setDate(candidate.getDate() + (parts.day < 1 ? -1 : 1));
-    }
     return jalaliMonthStart(probe);
   }
 
@@ -333,6 +326,7 @@
     $('invoiceLookupSearch').focus();
   });
   $('closeInvoiceSearch').addEventListener('click', () => invoiceSearchDialog.close());
+  $('invoiceSearchForm').addEventListener('submit', event => event.preventDefault());
   $('invoiceLookupSearch').addEventListener('input', () => {
     clearTimeout(invoiceSearchTimer);
     const term = $('invoiceLookupSearch').value.trim();
