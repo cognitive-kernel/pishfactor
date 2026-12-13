@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace App\\Repositories;
 
 use DateTimeInterface;
+use DateTimeImmutable;
+use InvalidArgumentException;
 use RuntimeException;
 
 final class LocalProductRepository
@@ -44,12 +46,26 @@ final class LocalProductRepository
 
     public function create(array $data): int
     {
+        $code = trim((string)($data['product_code'] ?? ''));
+        $name = trim((string)($data['product_name'] ?? ''));
+        $price = filter_var($data['unit_price'] ?? null, FILTER_VALIDATE_FLOAT);
+        $date = trim((string)($data['registration_date'] ?? ''));
+        if ($code === '' || $name === '' || mb_strlen($code) > 80 || mb_strlen($name) > 300) {
+            throw new InvalidArgumentException('کد و نام کالا الزامی است و طول آن‌ها باید معتبر باشد.');
+        }
+        if ($price === false || !is_finite((float)$price) || $price < 0) {
+            throw new InvalidArgumentException('قیمت باید عددی معتبر و برحسب ریال باشد.');
+        }
+        $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if (!$parsedDate || $parsedDate->format('Y-m-d') !== $date) {
+            throw new InvalidArgumentException('تاریخ ثبت کالا معتبر نیست.');
+        }
         $stmt = sqlsrv_query(
             $this->db,
             'INSERT INTO dbo.LocalProducts (ProductCode, ProductName, UnitPrice, RegistrationDate)
              OUTPUT INSERTED.LocalProductId
              VALUES (?, ?, ?, ?)',
-            [$data['product_code'], $data['product_name'], $data['unit_price'], $data['registration_date']]
+            [$code, $name, $price, $date]
         );
         if ($stmt === false) {
             $errors = sqlsrv_errors(SQLSRV_ERR_ERRORS) ?: [];
