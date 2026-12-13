@@ -15,6 +15,114 @@
   const message = (text, type = '') => { $('message').textContent = text; $('message').className = type; };
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+
+  const jalaliPartsFormatter = new Intl.DateTimeFormat('en-u-ca-persian-nu-latn', {
+    year: 'numeric', month: 'numeric', day: 'numeric'
+  });
+  const jalaliMonthFormatter = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { month: 'long', year: 'numeric' });
+  const jalaliDisplayFormatter = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+    year: 'numeric', month: '2-digit', day: '2-digit'
+  });
+
+  function jalaliParts(date) {
+    const parts = Object.fromEntries(jalaliPartsFormatter.formatToParts(date).map(part => [part.type, part.value]));
+    return { year: Number(parts.year), month: Number(parts.month), day: Number(parts.day) };
+  }
+
+  function dateToIso(date) {
+    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+  }
+
+  function isoToDate(value) {
+    const [year, month, day] = String(value).split('-').map(Number);
+    return new Date(year, month - 1, day, 12, 0, 0);
+  }
+
+  function jalaliMonthStart(date) {
+    const start = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+    for (let i = 0; i < 32; i++) {
+      if (jalaliParts(start).day === 1) return start;
+      start.setDate(start.getDate() - 1);
+    }
+    throw new Error('تبدیل تاریخ شمسی ناموفق بود.');
+  }
+
+  function findAdjacentJalaliMonth(date, direction) {
+    const probe = new Date(date);
+    probe.setDate(probe.getDate() + direction * 35);
+    return jalaliMonthStart(probe);
+  }
+
+  function setJalaliDate(targetId, date) {
+    const iso = dateToIso(date);
+    $(targetId).value = iso;
+    const displayId = targetId === 'invoiceDate' ? 'invoiceDateDisplay' : 'registrationDateDisplay';
+    $(displayId).value = jalaliDisplayFormatter.format(date);
+    if (targetId === 'invoiceDate') renderPreview();
+  }
+
+  const calendar = $('jalaliCalendar');
+  let calendarTarget = null;
+  let calendarMonth = null;
+
+  function renderJalaliCalendar() {
+    const parts = jalaliParts(calendarMonth);
+    $('calendarMonthLabel').textContent = jalaliMonthFormatter.format(calendarMonth);
+    const offset = (calendarMonth.getDay() + 1) % 7;
+    const cells = [];
+    for (let index = 0; index < 42; index++) {
+      const dayIndex = index - offset;
+      if (dayIndex < 0) {
+        cells.push('<span class="calendar-empty"></span>');
+        continue;
+      }
+      const date = new Date(calendarMonth);
+      date.setDate(calendarMonth.getDate() + dayIndex);
+      const current = jalaliParts(date);
+      if (current.year !== parts.year || current.month !== parts.month) {
+        cells.push('<span class="calendar-empty"></span>');
+        continue;
+      }
+      const selected = $(calendarTarget).value === dateToIso(date);
+      cells.push('<button type="button" class="calendar-day' + (selected ? ' selected' : '') +
+        '" data-calendar-day="' + dateToIso(date) + '">' + current.day.toLocaleString('fa-IR') + '</button>');
+    }
+    $('calendarDays').innerHTML = cells.join('');
+  }
+
+  function positionCalendar(trigger) {
+    const rect = trigger.getBoundingClientRect();
+    calendar.style.top = Math.min(window.innerHeight - 330, rect.bottom + 7) + 'px';
+    calendar.style.right = Math.max(8, window.innerWidth - rect.right) + 'px';
+  }
+
+  document.addEventListener('click', event => {
+    const trigger = event.target.closest('[data-calendar]');
+    if (trigger) {
+      calendarTarget = trigger.dataset.calendar;
+      const selected = $(calendarTarget).value ? isoToDate($(calendarTarget).value) : new Date();
+      calendarMonth = jalaliMonthStart(selected);
+      renderJalaliCalendar();
+      calendar.hidden = false;
+      positionCalendar(trigger);
+      return;
+    }
+    const nav = event.target.closest('[data-calendar-nav]');
+    if (nav && !calendar.hidden) {
+      calendarMonth = findAdjacentJalaliMonth(calendarMonth, Number(nav.dataset.calendarNav));
+      renderJalaliCalendar();
+      return;
+    }
+    const day = event.target.closest('[data-calendar-day]');
+    if (day && calendarTarget) {
+      setJalaliDate(calendarTarget, isoToDate(day.dataset.calendarDay));
+      calendar.hidden = true;
+      return;
+    }
+    if (!calendar.contains(event.target)) calendar.hidden = true;
+  });
+  window.addEventListener('resize', () => { calendar.hidden = true; });
+
   async function request(path, options = {}) {
     const response = await fetch(api(path), { headers: {'Content-Type':'application/json', ...(options.headers || {})}, ...options });
     const data = await response.json();
@@ -152,7 +260,7 @@
   });
   ['discountAmount','taxRate','freightAmount'].forEach(id => $(id).addEventListener('input', totals));
   ['customerName','customerNationalId','customerPhone','customerAddress','invoiceDate','notes'].forEach(id => $(id).addEventListener('input', renderPreview));
-  $('invoiceDate').value = new Date().toISOString().slice(0,10);
+  setJalaliDate('invoiceDate', new Date());
 
   $('saveInvoice').addEventListener('click', async () => {
     if (!state.items.length) { message('ابتدا کالا اضافه کنید.', 'error'); return; }
@@ -166,6 +274,7 @@
     };
     try {
       const result = await request('/api/invoices', {method:'POST', body:JSON.stringify(payload)});
+      $('previewInvoiceNumber').textContent = result.invoice_number || String(result.invoice_id);
       message('پیش‌فاکتور با شماره داخلی ' + result.invoice_id + ' ثبت شد.', 'success');
     } catch (error) { message(error.message, 'error'); }
   });
@@ -202,17 +311,85 @@
     const data = Object.fromEntries(new FormData(form).entries());
     data.show_seller_details = form.elements.show_seller_details.checked;
     try {
-      await request('/api/settings', {method:'POST', body:JSON.stringify(data)});
-      state.sellerSettings = data;
+      const saved = await request('/api/settings', {method:'POST', body:JSON.stringify(data)});
+      state.sellerSettings = saved.settings || data;
       $('settingsDialog').close(); renderPreview(); message('تنظیمات فروشنده ذخیره شد.', 'success');
     } catch (error) { message(error.message, 'error'); }
+  });
+
+  const invoiceSearchDialog = $('invoiceSearchDialog');
+  let invoiceSearchTimer;
+  $('invoiceSearchButton').addEventListener('click', () => {
+    $('invoiceLookupSearch').value = '';
+    $('invoiceSearchResults').innerHTML = '';
+    invoiceSearchDialog.showModal();
+    $('invoiceLookupSearch').focus();
+  });
+  $('closeInvoiceSearch').addEventListener('click', () => invoiceSearchDialog.close());
+  $('invoiceSearchForm').addEventListener('submit', event => event.preventDefault());
+  $('invoiceLookupSearch').addEventListener('input', () => {
+    clearTimeout(invoiceSearchTimer);
+    const term = $('invoiceLookupSearch').value.trim();
+    if (!term) { $('invoiceSearchResults').innerHTML = ''; return; }
+    invoiceSearchTimer = setTimeout(async () => {
+      $('invoiceSearchResults').innerHTML = '<p class="muted">در حال جستجو...</p>';
+      try {
+        const data = await request('/api/invoices?q=' + encodeURIComponent(term));
+        const items = Array.isArray(data.items) ? data.items : [];
+        $('invoiceSearchResults').innerHTML = items.length ? items.map(item => {
+          const id = Number(item.InvoiceId);
+          const date = item.InvoiceDate || '';
+          return '<div class="result"><div><strong>' +
+            escapeHtml(item.InvoiceNumber || ('پیش‌فاکتور ' + id)) + '</strong><small>' +
+            escapeHtml(item.CustomerName || 'بدون نام مشتری') + ' · ' +
+            escapeHtml(displayProductDate(String(date).slice(0, 10))) + ' · ' +
+            money(item.TotalAmount) + ' ریال</small></div><button type="button" data-open-invoice="' +
+            id + '">نمایش</button></div>';
+        }).join('') : '<p class="muted">پیش‌فاکتوری پیدا نشد.</p>';
+      } catch (error) {
+        $('invoiceSearchResults').innerHTML = '<p class="error">' + escapeHtml(error.message) + '</p>';
+      }
+    }, 250);
+  });
+  $('invoiceSearchResults').addEventListener('click', async event => {
+    const button = event.target.closest('[data-open-invoice]');
+    if (!button) return;
+    try {
+      const data = await request('/api/invoices/' + encodeURIComponent(button.dataset.openInvoice));
+      const invoice = data.invoice;
+      $('customerName').value = invoice.CustomerName || '';
+      $('customerNationalId').value = invoice.CustomerNationalId || '';
+      $('customerPhone').value = invoice.CustomerPhone || '';
+      $('customerAddress').value = invoice.CustomerAddress || '';
+      $('notes').value = invoice.Notes || '';
+      const invoiceDate = invoice.InvoiceDate instanceof Object && invoice.InvoiceDate.date
+        ? invoice.InvoiceDate.date.slice(0, 10) : String(invoice.InvoiceDate || '').slice(0, 10);
+      if (invoiceDate) setJalaliDate('invoiceDate', isoToDate(invoiceDate));
+      $('discountAmount').value = Number(invoice.DiscountAmount || 0);
+      $('taxRate').value = Number(invoice.TaxRate || 0);
+      $('freightAmount').value = Number(invoice.FreightAmount || 0);
+      state.items = (invoice.items || []).map(item => ({
+        product_code: item.ProductCode,
+        product_name: item.ProductName,
+        unit: item.Unit || '',
+        quantity: Number(item.Quantity),
+        unit_price: Number(item.UnitPrice)
+      }));
+      $('previewInvoiceNumber').textContent = invoice.InvoiceNumber || String(invoice.InvoiceId);
+      renderItems();
+      renderPreview();
+      invoiceSearchDialog.close();
+      message('پیش‌فاکتور انتخاب‌شده نمایش داده شد.', 'success');
+    } catch (error) {
+      $('invoiceSearchResults').insertAdjacentHTML('beforeend', '<p class="error">' + escapeHtml(error.message) + '</p>');
+    }
   });
 
   const localProductDialog = $('localProductDialog');
   const localProductForm = $('localProductForm');
   $('localProductButton').addEventListener('click', () => {
     localProductForm.reset();
-    localProductForm.elements.registration_date.value = new Date().toISOString().slice(0, 10);
+    setJalaliDate('registration_date', new Date());
     localProductForm.elements.product_code.readOnly = false;
     localProductForm.elements.product_name.readOnly = false;
     $('localProductSearch').value = '';

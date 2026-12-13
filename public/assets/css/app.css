@@ -138,7 +138,7 @@ dialog label { margin: 12px 0; }
 @media print {
   html, body { width: 100%; min-width: 0; margin: 0; padding: 0; background: #fff !important; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .topbar, .editor-column, .preview-toolbar, #settingsDialog, #localProductDialog { display: none !important; }
+  .topbar, .editor-column, .preview-toolbar, #settingsDialog, #localProductDialog, #invoiceSearchDialog, .jalali-calendar { display: none !important; }
   .container { width: 100%; max-width: none; margin: 0; padding: 0; }
   .workspace { display: block; }
   .preview-column { position: static; width: 100%; margin: 0; }
@@ -149,3 +149,22 @@ dialog label { margin: 12px 0; }
   .paper-table th, .paper-table td { font-size: 9pt; }
   .paper-empty { color: #667085 !important; }
 }
+
+/* Offline Jalali calendar */
+.jalali-date{display:flex;align-items:center;gap:7px;position:relative}
+.jalali-date input[readonly]{flex:1;cursor:pointer;background:#fff}
+.jalali-date input[type="hidden"]{display:none}
+.calendar-trigger{flex:0 0 auto;padding:10px 12px;white-space:nowrap}
+.jalali-calendar{position:fixed;z-index:1000;width:286px;padding:12px;border:1px solid #dce4ef;border-radius:13px;background:#fff;box-shadow:0 16px 42px rgba(20,40,70,.2);direction:rtl}
+.jalali-calendar[hidden]{display:none}
+.calendar-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.calendar-header strong{font-size:13px;color:#263b58}
+.calendar-header button{width:34px;height:32px;padding:0;border-radius:8px;font-size:20px;line-height:1}
+.calendar-weekdays,.calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.calendar-weekdays{margin-bottom:5px;color:#78869a;font-size:11px;font-weight:700}
+.calendar-weekdays span{padding:5px 0}
+.calendar-day,.calendar-empty{display:grid;min-height:32px;place-items:center}
+.calendar-day{padding:4px;border-radius:8px;color:#263b58;background:#f6f8fb;box-shadow:none;font-size:12px}
+.calendar-day:hover{color:#fff;background:#2458a6}
+.calendar-day.selected{color:#fff;background:#2458a6;font-weight:800}
+@media print{.jalali-calendar{display:none!important}}
