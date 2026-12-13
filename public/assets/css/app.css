@@ -138,7 +138,7 @@ dialog label { margin: 12px 0; }
 @media print {
   html, body { width: 100%; min-width: 0; margin: 0; padding: 0; background: #fff !important; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .topbar, .editor-column, .preview-toolbar, #settingsDialog, #localProductDialog { display: none !important; }
+  .topbar, .editor-column, .preview-toolbar, #settingsDialog, #localProductDialog, #invoiceSearchDialog, .jalali-calendar { display: none !important; }
   .container { width: 100%; max-width: none; margin: 0; padding: 0; }
   .workspace { display: block; }
   .preview-column { position: static; width: 100%; margin: 0; }
