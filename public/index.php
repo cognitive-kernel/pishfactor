@@ -5,6 +5,7 @@ use App\Core\Database;
 use App\Core\Env;
 use App\Controllers\ApiController;
 use App\Repositories\InvoiceRepository;
+use App\Repositories\LocalProductRepository;
 use App\Repositories\ProductRepository;
 use App\Services\InvoiceService;
 
