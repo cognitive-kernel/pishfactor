@@ -150,26 +150,6 @@
     $('invoiceDate').placeholder = 'تقویم بارگذاری نشد';
   }
 
-  if (window.iZiDatePicker) {
-    localProductDatePicker = new window.iZiDatePicker('#localProductRegistrationDate', {
-      value: new Date(),
-      calendar: 'jalali',
-      locale: 'fa',
-      inputDigits: 'latn',
-      accent: '#0f8b83',
-      size: 'md',
-      theme: 'light',
-      showPreview: true,
-      showMonthYearSelector: true,
-      yearPicker: 'grid',
-      footerButtons: ['today', 'clear'],
-      highlightToday: true,
-      highlightWeekend: true,
-      suppressKeyboard: 'auto',
-      animation: 'fade'
-    });
-  }
-
   $('saveInvoice').addEventListener('click', async () => {
     if (!state.items.length) { message('ابتدا کالا اضافه کنید.', 'error'); return; }
     const invoiceDate = datePicker ? datePicker.getValue('iso') : '';
@@ -269,13 +249,30 @@
   const localProductDialog = $('localProductDialog');
   const localProductForm = $('localProductForm');
   $('localProductButton').addEventListener('click', () => {
-    const dateField = localProductForm.elements.registration_date;
-    if (!dateField.value) {
-      const now = new Date();
-      dateField.value = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-    }
     $('localProductMessage').textContent = '';
     localProductDialog.showModal();
+
+    // Initialize after the dialog is visible so the calendar can calculate
+    // its position and dimensions correctly.
+    if (!localProductDatePicker && window.iZiDatePicker) {
+      localProductDatePicker = new window.iZiDatePicker('#localProductRegistrationDate', {
+        value: new Date(),
+        calendar: 'jalali',
+        locale: 'fa',
+        inputDigits: 'latn',
+        accent: '#0f8b83',
+        size: 'md',
+        theme: 'light',
+        showPreview: true,
+        showMonthYearSelector: true,
+        yearPicker: 'grid',
+        footerButtons: ['today', 'clear'],
+        highlightToday: true,
+        highlightWeekend: true,
+        suppressKeyboard: 'auto',
+        animation: 'fade'
+      });
+    }
   });
   $('cancelLocalProduct').addEventListener('click', () => localProductDialog.close());
   $('saveLocalProduct').addEventListener('click', async () => {
