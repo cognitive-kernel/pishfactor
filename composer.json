@@ -4,8 +4,7 @@
   "type": "project",
   "require": {
     "php": "^8.2",
-    "ext-pdo": "*",
-    "ext-pdo_sqlsrv": "*"
+    "ext-sqlsrv": "*"
   },
   "autoload": {
     "psr-4": {
