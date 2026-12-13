@@ -108,7 +108,7 @@ final class InvoiceRepository
         }
         $rows = [];
         while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
-            $row['InvoiceDate'] = $row['InvoiceDate'] instanceof \\DateTimeInterface ? $row['InvoiceDate']->format('Y-m-d') : (string)$row['InvoiceDate'];
+            $row['InvoiceDate'] = $row['InvoiceDate'] instanceof \DateTimeInterface ? $row['InvoiceDate']->format('Y-m-d') : (string)$row['InvoiceDate'];
             $rows[] = $row;
         }
         sqlsrv_free_stmt($stmt);
