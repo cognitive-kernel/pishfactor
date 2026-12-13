@@ -121,7 +121,7 @@ try {
 </main>
 <dialog id="settingsDialog" class="settings-dialog">
   <form method="dialog" id="settingsForm">
-    <div class="dialog-heading"><div><span class="preview-kicker">COMPANY PROFILE</span><h2>تنظیمات فروشنده</h2></div><button value="cancel" class="dialog-close" aria-label="بستن">×</button></div>
+    <div class="dialog-heading"><div><span class="preview-kicker">COMPANY PROFILE</span><h2>تنظیمات فروشنده</h2></div><button type="button" id="closeLocalProduct" class="dialog-close" aria-label="بستن">×</button></div>
     <label class="field"><span>نام شرکت</span><input name="company_name" placeholder="نام کامل شرکت"></label>
     <div class="form-grid"><label class="field"><span>کد اقتصادی</span><input name="economic_code"></label><label class="field"><span>شناسه ملی</span><input name="national_id"></label><label class="field"><span>شماره ثبت</span><input name="registration_number"></label><label class="field"><span>تلفن</span><input name="phone"></label></div>
     <label class="field"><span>نشانی</span><textarea name="address" rows="2"></textarea></label>
@@ -132,6 +132,8 @@ try {
 <dialog id="localProductDialog" class="settings-dialog">
   <form method="dialog" id="localProductForm">
     <div class="dialog-heading"><div><span class="preview-kicker">LOCAL PRODUCT</span><h2>ثبت کالای جدید</h2></div><button value="cancel" class="dialog-close" aria-label="بستن">×</button></div>
+    <label class="field"><span>جستجوی کالای ثبت‌شده برای اصلاح قیمت</span><input id="localProductSearch" type="search" autocomplete="off" placeholder="کد یا نام کالا..."></label>
+    <div id="localProductSearchResults" class="results" aria-live="polite"></div>
     <label class="field"><span>کد کالا</span><input name="product_code" required maxlength="80"></label>
     <label class="field"><span>نام کالا</span><input name="product_name" required maxlength="300"></label>
     <label class="field"><span>قیمت واحد (ریال)</span><input name="unit_price" type="number" min="0" step="0.01" required></label>
