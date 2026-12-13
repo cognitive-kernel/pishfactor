@@ -242,24 +242,7 @@
     }
   });
 
-  $('invoiceSearch').insertAdjacentHTML('afterend', '<button type="button" id="newInvoice" class="button button-outline new-invoice-button">ایجاد پیش‌فاکتور جدید</button>');
-  $('newInvoice').addEventListener('click', () => {
-    state.items = [];
-    state.previewDate = '';
-    state.invoiceNumber = '';
-    state.viewingSaved = false;
-    state.company = {};
-    ['customerName','customerNationalId','customerPhone','customerAddress','notes'].forEach(id => $(id).value = '');
-    $('discountAmount').value = '0';
-    $('taxRate').value = '0';
-    $('saveInvoice').disabled = false;
-    $('saveInvoice').title = '';
-    $('invoiceDate').value = '';
-    $('invoiceSearch').value = '';
-    $('invoiceSearchResults').innerHTML = '';
-    renderItems();
-    message('فرم پیش‌فاکتور جدید آماده است.');
-  });
+  $('newInvoice').addEventListener('click', () => window.location.reload());
 
 
   $('settingsButton').addEventListener('click', async () => {
