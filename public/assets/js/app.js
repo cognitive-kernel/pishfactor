@@ -270,7 +270,8 @@
         highlightToday: true,
         highlightWeekend: true,
         suppressKeyboard: 'auto',
-        animation: 'fade'
+        animation: 'fade',
+        appendTo: '#localProductDialog'
       });
     }
   });
