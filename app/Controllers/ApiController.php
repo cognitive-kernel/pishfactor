@@ -34,6 +34,12 @@ final class ApiController
                 $this->respond(['items' => array_merge($localItems, $rahkaranItems)]);
             }
 
+            if ($method === 'GET' && $path === '/api/local-products') {
+                $term = trim((string)($_GET['q'] ?? ''));
+                if (mb_strlen($term) < 1) $this->respond(['items' => []]);
+                $this->respond(['items' => $this->localProducts->search($term)]);
+            }
+
             if ($method === 'POST' && $path === '/api/local-products') {
                 $input = json_decode(file_get_contents('php://input'), true, 512, JSON_THROW_ON_ERROR);
                 $id = $this->localProducts->create(is_array($input) ? $input : []);
