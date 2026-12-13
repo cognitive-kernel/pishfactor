@@ -12,6 +12,7 @@ final class ApiController
 {
     public function __construct(
         private ProductRepository $products,
+        private LocalProductRepository $localProducts,
         private ?InvoiceRepository $invoices,
         private InvoiceService $service
     ) {}
@@ -23,7 +24,34 @@ final class ApiController
             if ($method === 'GET' && $path === '/api/products') {
                 $term = trim((string)($_GET['q'] ?? ''));
                 if (mb_strlen($term) < 2) $this->respond(['items' => []]);
-                $this->respond(['items' => $this->products->search($term)]);
+                $rahkaranItems = $this->products->search($term);
+                foreach ($rahkaranItems as &$item) $item['Source'] = 'Rahkaran';
+                unset($item);
+                $localItems = $this->localProducts->search($term);
+                $latestByCode = [];
+                foreach (array_merge($localItems, $rahkaranItems) as $item) {
+                    $code = trim((string)($item['ProductCode'] ?? ''));
+                    if ($code === '') continue;
+                    $key = mb_strtolower($code);
+                    $current = $latestByCode[$key] ?? null;
+                    $candidateDate = (string)($item['SortDate'] ?? '');
+                    $currentDate = (string)($current['SortDate'] ?? '');
+                    if ($current === null || strcmp($candidateDate, $currentDate) > 0) $latestByCode[$key] = $item;
+                }
+                $items = array_values($latestByCode);
+                foreach ($items as &$item) unset($item['SortDate']);
+                unset($item);
+                $this->respond(['items' => $items]);
+            }
+            if ($method === 'GET' && $path === '/api/local-products') {
+                $term = trim((string)($_GET['q'] ?? ''));
+                if ($term === '') $this->respond(['items' => []]);
+                $this->respond(['items' => $this->localProducts->search($term)]);
+            }
+            if ($method === 'POST' && $path === '/api/local-products') {
+                $input = json_decode(file_get_contents('php://input'), true, 512, JSON_THROW_ON_ERROR);
+                $id = $this->localProducts->create(is_array($input) ? $input : []);
+                $this->respond(['success' => true, 'product_id' => $id], 201);
             }
             if ($method === 'POST' && $path === '/api/invoices') {
                 $input = json_decode(file_get_contents('php://input'), true, 512, JSON_THROW_ON_ERROR);
