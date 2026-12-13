@@ -7,7 +7,7 @@
   const displayProductDate = (value) => {
     const date = String(value ?? '').trim();
     if (!date) return '—';
-    if (/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+    if (/^\d{4}-\\d{2}-\\d{2}$/.test(date)) {
       return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date(date + 'T12:00:00'));
     }
     return date;
@@ -72,7 +72,8 @@
       $('searchStatus').textContent = 'در حال جستجو...';
       try {
         const data = await request('/api/products?q=' + encodeURIComponent(term));
-        const items = Array.isArray(data?.items) ? data.items : [];\n        $('searchResults').innerHTML = items.map(item => `<div class="result">
+        const items = Array.isArray(data?.items) ? data.items : [];
+        $('searchResults').innerHTML = items.map(item => `<div class="result">
           <div><strong>${escapeHtml(item.ProductName)}</strong><br><small>${escapeHtml(item.ProductCode)} | آخرین قیمت: ${money(item.UnitPrice)} | تاریخ: ${escapeHtml(displayProductDate(item.PriceDate))}</small></div>
           <button data-add="${escapeHtml(item.ProductCode)}" data-name="${escapeHtml(item.ProductName)}" data-price="${Number(item.UnitPrice)}">افزودن</button>
         </div>`).join('') || '<p class="muted">کالایی پیدا نشد.</p>';
