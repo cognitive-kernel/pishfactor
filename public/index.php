@@ -66,6 +66,11 @@ try {
 </header>
 <main class="page-shell">
   <section class="page-intro"><div><p class="eyebrow">SALES WORKSPACE</p><h1>ساخت پیش‌فاکتور جدید</h1><p class="intro-copy">اطلاعات مشتری و اقلام را وارد کنید؛ پیش‌نمایش سند هم‌زمان به‌روزرسانی می‌شود.</p></div><div class="document-chip"><span class="chip-dot"></span> پیش‌نویس جدید</div></section>
+  <section class="section-card invoice-search-card">
+    <div class="section-heading"><div class="section-title-wrap"><span class="step-number">⌕</span><div><h2>جستجوی پیش‌فاکتورهای ثبت‌شده</h2><p>جستجو با شماره پیش‌فاکتور، نام مشتری یا تلفن</p></div></div></div>
+    <div class="search-box"><span class="search-symbol">⌕</span><input id="invoiceSearch" type="search" placeholder="شماره پیش‌فاکتور، نام مشتری یا تلفن..." autocomplete="off"><span id="invoiceSearchStatus" class="search-status"></span></div>
+    <div id="invoiceSearchResults" class="results" aria-live="polite"></div>
+  </section>
   <div class="workspace">
     <div class="editor-column">
       <section class="section-card">
@@ -99,9 +104,9 @@ try {
       <div class="preview-heading"><div><span class="preview-kicker">LIVE PREVIEW</span><h2>پیش‌نمایش سند</h2></div><span class="live-indicator"><i></i> زنده</span></div>
       <article id="invoicePreview" class="invoice-paper">
         <div class="paper-topline"></div>
-        <header class="paper-header"><div class="paper-brand"><div class="paper-logo" id="previewLogo">PF</div><div><strong id="previewCompanyName">نام شرکت شما</strong><span id="previewCompanyMeta">مشخصات فروشنده</span></div></div><div class="paper-title"><span>SALES DOCUMENT</span><h2>پیش‌فاکتور</h2><small>PROFORMA INVOICE</small></div></header>
+        <header class="paper-header"><div class="paper-brand"><div class="paper-logo" id="previewLogo">PF</div><div><strong id="previewCompanyName">نام شرکت شما</strong><span id="previewCompanyMeta">مشخصات فروشنده</span><span id="previewCompanyAddress"></span></div></div><div class="paper-title"><span>SALES DOCUMENT</span><h2>پیش‌فاکتور</h2><small>PROFORMA INVOICE</small></div></header>
         <div class="paper-rule"></div>
-        <div class="paper-meta"><div><span>تاریخ صدور</span><strong id="previewDate">—</strong></div><div><span>شماره سند</span><strong>پس از ثبت</strong></div></div>
+        <div class="paper-meta"><div><span>تاریخ صدور</span><strong id="previewDate">—</strong></div><div><span>شماره سند</span><strong id="previewInvoiceNumber">پیش‌نویس</strong></div></div>
         <section class="paper-customer"><div class="paper-section-label">مشخصات خریدار</div><h3 id="previewCustomerName">نام مشتری</h3><div class="customer-meta"><span id="previewCustomerNationalId">شناسه: —</span><span id="previewCustomerPhone">تلفن: —</span></div><p id="previewCustomerAddress">نشانی مشتری در این قسمت نمایش داده می‌شود.</p></section>
         <div class="paper-items-wrap"><table class="paper-items-table"><thead><tr><th>#</th><th>شرح کالا</th><th>تعداد</th><th>قیمت واحد</th><th>مبلغ کل</th></tr></thead><tbody id="previewItems"><tr><td colspan="5" class="paper-empty">اقلام انتخاب‌شده در این قسمت نمایش داده می‌شوند.</td></tr></tbody></table></div>
         <section class="paper-totals"><div><span>جمع کالاها</span><strong id="previewSubtotal">۰</strong></div><div><span>تخفیف</span><strong id="previewDiscount">۰</strong></div><div><span>مالیات و ارزش افزوده</span><strong id="previewTax">۰</strong></div><div class="paper-grand-total"><span>مبلغ قابل پرداخت</span><strong id="previewTotal">۰ <small>ریال</small></strong></div></section>
