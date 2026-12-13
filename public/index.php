@@ -1,0 +1,108 @@
+<?php
+declare(strict_types=1);
+
+use App\Core\Database;
+use App\Core\Env;
+use App\Controllers\ApiController;
+use App\Repositories\InvoiceRepository;
+use App\Repositories\ProductRepository;
+use App\Services\InvoiceService;
+
+require dirname(__DIR__) . '/app/Core/Env.php';
+Env::load(dirname(__DIR__) . '/.env');
+spl_autoload_register(static function (string $class): void {
+    $prefix = 'App\\';
+    if (!str_starts_with($class, $prefix)) return;
+    $file = dirname(__DIR__) . '/app/' . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
+    if (is_file($file)) require $file;
+});
+$config = require dirname(__DIR__) . '/config/database.php';
+$app = require dirname(__DIR__) . '/config/app.php';
+date_default_timezone_set($app['timezone']);
+
+$uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$base = $app['base_path'];
+if ($base !== '' && str_starts_with($uri, $base)) $uri = substr($uri, strlen($base));
+$uri = '/' . trim($uri, '/');
+if ($uri === '//') $uri = '/';
+
+try {
+    if (str_starts_with($uri, '/api/')) {
+        $appDb = Database::connect($config['app']);
+        $rahkaranDb = null;
+        if ($uri === '/api/products') $rahkaranDb = Database::connect($config['rahkaran']);
+        $controller = new ApiController(
+            new ProductRepository($rahkaranDb ?? $appDb),
+            new InvoiceRepository($appDb),
+            new InvoiceService()
+        );
+        $controller->dispatch($_SERVER['REQUEST_METHOD'] ?? 'GET', $uri);
+    }
+} catch (Throwable $e) {
+    http_response_code(500);
+    if ($app['debug']) {
+        header('Content-Type: text/plain; charset=utf-8');
+        echo $e;
+    } else {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['error' => 'خطا در اتصال یا پردازش درخواست. تنظیمات و گزارش سرور را بررسی کنید.'], JSON_UNESCAPED_UNICODE);
+    }
+    exit;
+}
+?><!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>سامانه پیش‌فاکتور</title>
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<header class="topbar"><h1>سامانه پیش‌فاکتور</h1><button id="settingsButton" class="secondary">تنظیمات فروشنده</button></header>
+<main class="container">
+  <section class="panel">
+    <h2>اطلاعات مشتری</h2>
+    <div class="grid">
+      <label>نام مشتری<input id="customerName" type="text"></label>
+      <label>شناسه ملی / اقتصادی<input id="customerNationalId" type="text"></label>
+      <label>تلفن<input id="customerPhone" type="text"></label>
+      <label>تاریخ پیش‌فاکتور<input id="invoiceDate" type="date"></label>
+      <label class="wide">نشانی<textarea id="customerAddress"></textarea></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>افزودن کالا از راهکاران</h2>
+    <div class="searchline"><input id="productSearch" type="search" placeholder="جستجو بر اساس کد یا نام کالا (حداقل ۲ حرف)"><span id="searchStatus"></span></div>
+    <div id="searchResults" class="results"></div>
+  </section>
+  <section class="panel">
+    <h2>اقلام پیش‌فاکتور</h2>
+    <div class="table-wrap"><table><thead><tr><th>کد</th><th>شرح کالا</th><th>موجودی</th><th>تعداد</th><th>واحد</th><th>قیمت واحد</th><th>جمع</th><th></th></tr></thead><tbody id="invoiceItems"><tr><td colspan="8" class="muted">هنوز کالایی اضافه نشده است.</td></tr></tbody></table></div>
+    <div class="totals">
+      <label>تخفیف<input id="discountAmount" type="number" min="0" step="0.01" value="0"></label>
+      <label>مالیات و ارزش افزوده (%)<input id="taxRate" type="number" min="0" max="100" step="0.01" value="0"></label>
+      <div>جمع کالاها: <strong id="subtotal">۰</strong></div>
+      <div>مالیات: <strong id="taxAmount">۰</strong></div>
+      <div>مبلغ نهایی: <strong id="totalAmount">۰</strong></div>
+    </div>
+    <label class="notes">توضیحات<textarea id="notes"></textarea></label>
+    <div class="actions"><button id="saveInvoice">ثبت پیش‌فاکتور</button><button id="printInvoice" class="secondary">چاپ</button></div>
+    <p id="message" role="status"></p>
+  </section>
+</main>
+<dialog id="settingsDialog">
+  <form method="dialog" id="settingsForm">
+    <h2>تنظیمات فروشنده</h2>
+    <label>نام شرکت<input name="company_name"></label>
+    <label>کد اقتصادی<input name="economic_code"></label>
+    <label>شناسه ملی<input name="national_id"></label>
+    <label>شماره ثبت<input name="registration_number"></label>
+    <label>تلفن<input name="phone"></label>
+    <label>نشانی<textarea name="address"></textarea></label>
+    <label>مسیر لوگو (اختیاری)<input name="logo_path" placeholder="assets/images/logo.png"></label>
+    <div class="actions"><button type="button" id="saveSettings">ذخیره تنظیمات</button><button value="cancel" class="secondary">بستن</button></div>
+  </form>
+</dialog>
+<script>window.APP_BASE_PATH = <?= json_encode($base, JSON_UNESCAPED_SLASHES) ?>;</script>
+<script src="assets/js/app.js" defer></script>
+</body></html>

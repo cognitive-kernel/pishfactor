@@ -1,0 +1,66 @@
+/*
+  PishFactor application schema
+  Run this script with database context set to PishFactor on 192.168.1.76.
+  Safe to rerun: creates only missing objects.
+*/
+IF DB_NAME() <> N'PishFactor'
+    THROW 50001, 'Select the PishFactor database before running this script.', 1;
+GO
+
+IF OBJECT_ID(N'dbo.Invoices', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Invoices (
+        InvoiceId BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Invoices PRIMARY KEY,
+        InvoiceNumber NVARCHAR(40) NULL,
+        InvoiceDate DATE NOT NULL,
+        CustomerName NVARCHAR(200) NULL,
+        CustomerNationalId NVARCHAR(30) NULL,
+        CustomerPhone NVARCHAR(40) NULL,
+        CustomerAddress NVARCHAR(1000) NULL,
+        Notes NVARCHAR(2000) NULL,
+        Subtotal DECIMAL(19,2) NOT NULL CONSTRAINT DF_Invoices_Subtotal DEFAULT (0),
+        DiscountAmount DECIMAL(19,2) NOT NULL CONSTRAINT DF_Invoices_Discount DEFAULT (0),
+        TaxRate DECIMAL(7,3) NOT NULL CONSTRAINT DF_Invoices_TaxRate DEFAULT (0),
+        TaxAmount DECIMAL(19,2) NOT NULL CONSTRAINT DF_Invoices_TaxAmount DEFAULT (0),
+        TotalAmount DECIMAL(19,2) NOT NULL CONSTRAINT DF_Invoices_Total DEFAULT (0),
+        CreatedAt DATETIME2(0) NOT NULL CONSTRAINT DF_Invoices_CreatedAt DEFAULT (SYSDATETIME())
+    );
+    CREATE INDEX IX_Invoices_InvoiceDate ON dbo.Invoices(InvoiceDate DESC);
+END;
+GO
+
+IF OBJECT_ID(N'dbo.InvoiceItems', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.InvoiceItems (
+        InvoiceItemId BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_InvoiceItems PRIMARY KEY,
+        InvoiceId BIGINT NOT NULL,
+        ProductCode NVARCHAR(80) NOT NULL,
+        ProductName NVARCHAR(300) NOT NULL,
+        Unit NVARCHAR(50) NULL,
+        Quantity DECIMAL(19,3) NOT NULL,
+        UnitPrice DECIMAL(19,2) NOT NULL,
+        LineTotal DECIMAL(19,2) NOT NULL,
+        CONSTRAINT FK_InvoiceItems_Invoices FOREIGN KEY (InvoiceId)
+            REFERENCES dbo.Invoices(InvoiceId) ON DELETE CASCADE
+    );
+    CREATE INDEX IX_InvoiceItems_InvoiceId ON dbo.InvoiceItems(InvoiceId);
+    CREATE INDEX IX_InvoiceItems_ProductCode ON dbo.InvoiceItems(ProductCode);
+END;
+GO
+
+IF OBJECT_ID(N'dbo.CompanySettings', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.CompanySettings (
+        CompanySettingId INT NOT NULL CONSTRAINT PK_CompanySettings PRIMARY KEY,
+        CompanyName NVARCHAR(200) NULL,
+        EconomicCode NVARCHAR(50) NULL,
+        NationalId NVARCHAR(50) NULL,
+        RegistrationNumber NVARCHAR(50) NULL,
+        Phone NVARCHAR(50) NULL,
+        Address NVARCHAR(1000) NULL,
+        LogoPath NVARCHAR(500) NULL,
+        UpdatedAt DATETIME2(0) NOT NULL CONSTRAINT DF_CompanySettings_UpdatedAt DEFAULT (SYSDATETIME()),
+        CONSTRAINT CK_CompanySettings_Singleton CHECK (CompanySettingId = 1)
+    );
+END;
+GO

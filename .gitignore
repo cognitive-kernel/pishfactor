@@ -1,0 +1,8 @@
+/.env
+/vendor/
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
+/storage/logs/*
+!/storage/logs/.gitkeep
