@@ -35,6 +35,23 @@ final class InvoiceRepository
         }
     }
 
+    public function search(string $term): array
+    {
+        $term = trim($term);
+        if ($term === '') return [];
+        $sql = "SELECT TOP (50) InvoiceId, InvoiceNumber, InvoiceDate, CustomerName, CustomerPhone, TotalAmount, CreatedAt
+                FROM dbo.Invoices
+                WHERE CONVERT(NVARCHAR(30), InvoiceId) LIKE ?
+                   OR ISNULL(InvoiceNumber, N'') LIKE ?
+                   OR ISNULL(CustomerName, N'') LIKE ?
+                   OR ISNULL(CustomerPhone, N'') LIKE ?
+                ORDER BY CreatedAt DESC, InvoiceId DESC";
+        $like = '%' . $term . '%';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$like, $like, $like, $like]);
+        return $stmt->fetchAll();
+    }
+
     public function find(int $id): ?array
     {
         $stmt = $this->db->prepare('SELECT * FROM dbo.Invoices WHERE InvoiceId = ?');
