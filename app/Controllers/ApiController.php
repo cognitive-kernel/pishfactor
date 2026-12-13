@@ -73,6 +73,7 @@ final class ApiController
                     'phone' => trim((string)($input['phone'] ?? '')),
                     'address' => trim((string)($input['address'] ?? '')),
                     'logo_path' => trim((string)($input['logo_path'] ?? '')),
+                    'show_seller_details' => !empty($input['show_seller_details']) ? 1 : 0,
                 ]);
                 $this->respond(['success' => true]);
             }

@@ -36,6 +36,7 @@ final class InvoiceService
         $taxRate = max(0, min(100, (float)($input['tax_rate'] ?? 0)));
         $taxBase = $subtotal - $discount;
         $tax = round($taxBase * $taxRate / 100, 2);
+        $freight = max(0, (float)($input['freight_amount'] ?? 0));
         $invoiceDate = trim((string)($input['invoice_date'] ?? date('Y-m-d')));
         $date = \DateTime::createFromFormat('Y-m-d', $invoiceDate);
         if (!$date || $date->format('Y-m-d') !== $invoiceDate) {
@@ -51,7 +52,8 @@ final class InvoiceService
             'notes' => trim((string)($input['notes'] ?? '')),
             'subtotal' => $subtotal, 'discount_amount' => $discount,
             'tax_rate' => $taxRate, 'tax_amount' => $tax,
-            'total_amount' => $taxBase + $tax,
+            'freight_amount' => $freight,
+            'total_amount' => $taxBase + $tax + $freight,
         ], $cleanItems];
     }
 }

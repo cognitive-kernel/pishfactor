@@ -13,12 +13,12 @@ final class InvoiceRepository
     {
         $this->db->beginTransaction();
         try {
-            $sql = 'INSERT INTO dbo.Invoices (InvoiceNumber, InvoiceDate, CustomerName, CustomerNationalId, CustomerPhone, CustomerAddress, Notes, Subtotal, DiscountAmount, TaxRate, TaxAmount, TotalAmount, CreatedAt) OUTPUT INSERTED.InvoiceId VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIME())';
+            $sql = 'INSERT INTO dbo.Invoices (InvoiceNumber, InvoiceDate, CustomerName, CustomerNationalId, CustomerPhone, CustomerAddress, Notes, Subtotal, DiscountAmount, FreightAmount, TaxRate, TaxAmount, TotalAmount, CreatedAt) OUTPUT INSERTED.InvoiceId VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIME())';
             $stmt = $this->db->prepare($sql);
             $stmt->execute([
                 $invoice['invoice_number'], $invoice['invoice_date'], $invoice['customer_name'],
                 $invoice['customer_national_id'], $invoice['customer_phone'], $invoice['customer_address'],
-                $invoice['notes'], $invoice['subtotal'], $invoice['discount_amount'],
+                $invoice['notes'], $invoice['subtotal'], $invoice['discount_amount'], $invoice['freight_amount'],
                 $invoice['tax_rate'], $invoice['tax_amount'], $invoice['total_amount'],
             ]);
             $id = (int)$stmt->fetchColumn();
@@ -57,11 +57,11 @@ final class InvoiceRepository
         $sql = 'MERGE dbo.CompanySettings AS target
         USING (SELECT CAST(1 AS int) AS CompanySettingId) AS source
         ON target.CompanySettingId = source.CompanySettingId
-        WHEN MATCHED THEN UPDATE SET CompanyName=?, EconomicCode=?, NationalId=?, RegistrationNumber=?, Phone=?, Address=?, LogoPath=?, UpdatedAt=SYSDATETIME()
-        WHEN NOT MATCHED THEN INSERT (CompanySettingId, CompanyName, EconomicCode, NationalId, RegistrationNumber, Phone, Address, LogoPath, UpdatedAt)
-        VALUES (1, ?, ?, ?, ?, ?, ?, ?, SYSDATETIME());';
+        WHEN MATCHED THEN UPDATE SET CompanyName=?, EconomicCode=?, NationalId=?, RegistrationNumber=?, Phone=?, Address=?, LogoPath=?, ShowSellerDetails=?, UpdatedAt=SYSDATETIME()
+        WHEN NOT MATCHED THEN INSERT (CompanySettingId, CompanyName, EconomicCode, NationalId, RegistrationNumber, Phone, Address, LogoPath, ShowSellerDetails, UpdatedAt)
+        VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIME());';
         $stmt = $this->db->prepare($sql);
-        $values = [$data['company_name'], $data['economic_code'], $data['national_id'], $data['registration_number'], $data['phone'], $data['address'], $data['logo_path']];
+        $values = [$data['company_name'], $data['economic_code'], $data['national_id'], $data['registration_number'], $data['phone'], $data['address'], $data['logo_path'], $data['show_seller_details']];
         $stmt->execute(array_merge($values, $values));
     }
 }

@@ -2,7 +2,7 @@
   const $ = (id) => document.getElementById(id);
   const base = window.APP_BASE_PATH || '';
   const api = (path) => base + path;
-  const state = { items: [] };
+  const state = { items: [], sellerSettings: {} };
   const money = (value) => new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 }).format(Number(value || 0));
   const displayProductDate = (value) => {
     const date = String(value ?? '').trim();
@@ -27,9 +27,11 @@
     const discount = Math.min(subtotal, Math.max(0, Number($('discountAmount').value || 0)));
     const rate = Math.max(0, Math.min(100, Number($('taxRate').value || 0)));
     const tax = (subtotal - discount) * rate / 100;
+    const freight = Math.max(0, Number($('freightAmount').value || 0));
     $('subtotal').textContent = money(subtotal);
     $('taxAmount').textContent = money(tax);
-    $('totalAmount').textContent = money(subtotal - discount + tax);
+    $('freightDisplay').textContent = money(freight);
+    $('totalAmount').textContent = money(subtotal - discount + tax + freight);
   }
 
   function renderItems() {
@@ -87,7 +89,7 @@
     state.items.push({product_code:button.dataset.add, product_name:button.dataset.name, unit:'', quantity:1, unit_price:Number(button.dataset.price || 0)});
     renderItems();
   });
-  ['discountAmount','taxRate'].forEach(id => $(id).addEventListener('input', totals));
+  ['discountAmount','taxRate','freightAmount'].forEach(id => $(id).addEventListener('input', totals));
   $('invoiceDate').value = new Date().toISOString().slice(0,10);
 
   $('saveInvoice').addEventListener('click', async () => {
@@ -97,6 +99,7 @@
       customer_national_id:$('customerNationalId').value, customer_phone:$('customerPhone').value,
       customer_address:$('customerAddress').value, notes:$('notes').value,
       discount_amount:Number($('discountAmount').value || 0), tax_rate:Number($('taxRate').value || 0),
+      freight_amount:Number($('freightAmount').value || 0),
       items:state.items
     };
     try {
@@ -104,15 +107,38 @@
       message('پیش‌فاکتور با شماره داخلی ' + result.invoice_id + ' ثبت شد.', 'success');
     } catch (error) { message(error.message, 'error'); }
   });
-  $('printInvoice').addEventListener('click', () => window.print());
+  $('printInvoice').addEventListener('click', async () => {
+    try {
+      const response = await request('/api/settings');
+      const settings = response.settings || {};
+      const show = settings.ShowSellerDetails === true || settings.ShowSellerDetails === 1 || settings.ShowSellerDetails === '1';
+      const details = $('sellerPrintDetails');
+      const fields = [
+        ['نام شرکت', settings.CompanyName], ['کد اقتصادی', settings.EconomicCode],
+        ['شناسه ملی', settings.NationalId], ['شماره ثبت', settings.RegistrationNumber],
+        ['تلفن', settings.Phone], ['نشانی', settings.Address]
+      ].filter(([, value]) => value);
+      details.innerHTML = show ? '<h2>' + escapeHtml(settings.CompanyName || 'مشخصات فروشنده') + '</h2>' +
+        fields.map(([label, value]) => '<div><strong>' + label + ':</strong> ' + escapeHtml(value) + '</div>').join('') : '';
+      details.hidden = !show || fields.length === 0;
+      window.print();
+    } catch (error) {
+      message('دریافت تنظیمات فروشنده برای چاپ ناموفق بود: ' + error.message, 'error');
+    }
+  });
 
   $('settingsButton').addEventListener('click', async () => {
     try {
       const data = await request('/api/settings');
+      state.sellerSettings = data.settings || {};
       const form = $('settingsForm');
       Object.entries(data.settings || {}).forEach(([key, value]) => {
-        const field = form.elements[key.replace(/[A-Z]/g, c => '_' + c.toLowerCase())];
-        if (field) field.value = value || '';
+        const fieldName = key.replace(/[A-Z]/g, c => '_' + c.toLowerCase()).replace(/^_/, '');
+        const field = form.elements[fieldName];
+        if (field) {
+          if (field.type === 'checkbox') field.checked = value === true || value === 1 || value === '1';
+          else field.value = value || '';
+        }
       });
       $('settingsDialog').showModal();
     } catch (error) { message(error.message, 'error'); }
@@ -120,6 +146,7 @@
   $('saveSettings').addEventListener('click', async () => {
     const form = $('settingsForm');
     const data = Object.fromEntries(new FormData(form).entries());
+    data.show_seller_details = form.elements.show_seller_details.checked;
     try {
       await request('/api/settings', {method:'POST', body:JSON.stringify(data)});
       $('settingsDialog').close(); message('تنظیمات فروشنده ذخیره شد.', 'success');
