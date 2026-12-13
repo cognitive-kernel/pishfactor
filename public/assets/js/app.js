@@ -272,4 +272,10 @@
 
   renderItems();
   renderPreview();
+  request('/api/settings').then((data) => {
+    state.sellerSettings = data.settings || {};
+    renderPreview();
+  }).catch(() => {
+    // The editor and live calculations remain usable if seller settings are unavailable.
+  });
 })();
