@@ -248,10 +248,19 @@
 
   const localProductDialog = $('localProductDialog');
   const localProductForm = $('localProductForm');
+  localProductDialog.addEventListener('close', () => {
+    if (localProductDatePicker) {
+      localProductDatePicker.destroy();
+      localProductDatePicker = null;
+    }
+  });
   $('localProductButton').addEventListener('click', () => {
     $('localProductMessage').textContent = '';
+    localProductForm.reset();
     localProductForm.elements.product_code.readOnly = false;
     localProductForm.elements.product_name.readOnly = false;
+    $('localProductSearch').value = '';
+    $('localProductSearchResults').innerHTML = '';
     localProductDialog.showModal();
 
     // Initialize after the dialog is visible so the calendar can calculate
