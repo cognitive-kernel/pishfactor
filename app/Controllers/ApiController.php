@@ -57,15 +57,15 @@ final class ApiController
             if ($method === 'POST' && $path === '/api/invoices') {
                 $input = json_decode(file_get_contents('php://input'), true, 512, JSON_THROW_ON_ERROR);
                 [$invoice, $items] = $this->service->validateAndCalculate($input);
-                $id = ($this->invoices ?? throw new \\RuntimeException('اتصال دیتابیس پیش‌فاکتور برقرار نیست.'))->create($invoice, $items);
+                $id = ($this->invoices ?? throw new \RuntimeException('اتصال دیتابیس پیش‌فاکتور برقرار نیست.'))->create($invoice, $items);
                 $this->respond(['success' => true, 'invoice_id' => $id], 201);
             }
             if ($method === 'GET' && $path === '/api/settings') {
-                $this->respond(['settings' => ($this->invoices ?? throw new \\RuntimeException('اتصال دیتابیس پیش‌فاکتور برقرار نیست.'))->getSettings()]);
+                $this->respond(['settings' => ($this->invoices ?? throw new \RuntimeException('اتصال دیتابیس پیش‌فاکتور برقرار نیست.'))->getSettings()]);
             }
             if ($method === 'POST' && $path === '/api/settings') {
                 $input = json_decode(file_get_contents('php://input'), true, 512, JSON_THROW_ON_ERROR);
-                ($this->invoices ?? throw new \\RuntimeException('اتصال دیتابیس پیش‌فاکتور برقرار نیست.'))->saveSettings([
+                ($this->invoices ?? throw new \RuntimeException('اتصال دیتابیس پیش‌فاکتور برقرار نیست.'))->saveSettings([
                     'company_name' => trim((string)($input['company_name'] ?? '')),
                     'economic_code' => trim((string)($input['economic_code'] ?? '')),
                     'national_id' => trim((string)($input['national_id'] ?? '')),
