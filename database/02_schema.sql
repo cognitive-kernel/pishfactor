@@ -29,6 +29,16 @@ BEGIN
 END;
 GO
 
+/* Snapshot seller identity on every invoice so later company-setting changes do not alter old documents. */
+IF COL_LENGTH(N'dbo.Invoices', N'SellerCompanyName') IS NULL ALTER TABLE dbo.Invoices ADD SellerCompanyName NVARCHAR(200) NULL;
+IF COL_LENGTH(N'dbo.Invoices', N'SellerEconomicCode') IS NULL ALTER TABLE dbo.Invoices ADD SellerEconomicCode NVARCHAR(50) NULL;
+IF COL_LENGTH(N'dbo.Invoices', N'SellerNationalId') IS NULL ALTER TABLE dbo.Invoices ADD SellerNationalId NVARCHAR(50) NULL;
+IF COL_LENGTH(N'dbo.Invoices', N'SellerRegistrationNumber') IS NULL ALTER TABLE dbo.Invoices ADD SellerRegistrationNumber NVARCHAR(50) NULL;
+IF COL_LENGTH(N'dbo.Invoices', N'SellerPhone') IS NULL ALTER TABLE dbo.Invoices ADD SellerPhone NVARCHAR(50) NULL;
+IF COL_LENGTH(N'dbo.Invoices', N'SellerAddress') IS NULL ALTER TABLE dbo.Invoices ADD SellerAddress NVARCHAR(1000) NULL;
+IF COL_LENGTH(N'dbo.Invoices', N'SellerLogoPath') IS NULL ALTER TABLE dbo.Invoices ADD SellerLogoPath NVARCHAR(500) NULL;
+GO
+
 IF OBJECT_ID(N'dbo.InvoiceItems', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.InvoiceItems (
@@ -63,4 +73,53 @@ BEGIN
         CONSTRAINT CK_CompanySettings_Singleton CHECK (CompanySettingId = 1)
     );
 END;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Invoices') AND name = N'UX_Invoices_InvoiceNumber')
+    CREATE UNIQUE INDEX UX_Invoices_InvoiceNumber ON dbo.Invoices(InvoiceNumber) WHERE InvoiceNumber IS NOT NULL;
+GO
+
+/* User-maintained products are stored only in the PishFactor database. */
+IF OBJECT_ID(N'dbo.LocalProducts', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.LocalProducts (
+        LocalProductId BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_LocalProducts PRIMARY KEY,
+        ProductCode NVARCHAR(80) NOT NULL,
+        ProductName NVARCHAR(300) NOT NULL,
+        UnitPrice DECIMAL(19,2) NOT NULL,
+        RegistrationDate DATE NOT NULL,
+        CreatedAt DATETIME2(0) NOT NULL CONSTRAINT DF_LocalProducts_CreatedAt DEFAULT (SYSDATETIME()),
+        CONSTRAINT CK_LocalProducts_UnitPrice CHECK (UnitPrice >= 0)
+    );
+    CREATE UNIQUE INDEX UX_LocalProducts_ProductCode ON dbo.LocalProducts(ProductCode);
+    CREATE INDEX IX_LocalProducts_Search ON dbo.LocalProducts(ProductName, RegistrationDate DESC);
+END;
+GO
+
+/* Append-only price history; LocalProducts keeps the current/latest price for fast lookup. */
+IF OBJECT_ID(N'dbo.LocalProductPriceHistory', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.LocalProductPriceHistory (
+        LocalProductPriceHistoryId BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_LocalProductPriceHistory PRIMARY KEY,
+        LocalProductId BIGINT NOT NULL,
+        UnitPrice DECIMAL(19,2) NOT NULL,
+        RegistrationDate DATE NOT NULL,
+        CreatedAt DATETIME2(0) NOT NULL CONSTRAINT DF_LocalProductPriceHistory_CreatedAt DEFAULT (SYSDATETIME()),
+        CONSTRAINT FK_LocalProductPriceHistory_LocalProducts FOREIGN KEY (LocalProductId)
+            REFERENCES dbo.LocalProducts(LocalProductId),
+        CONSTRAINT CK_LocalProductPriceHistory_UnitPrice CHECK (UnitPrice >= 0)
+    );
+    CREATE INDEX IX_LocalProductPriceHistory_Latest
+        ON dbo.LocalProductPriceHistory(LocalProductId, RegistrationDate DESC, LocalProductPriceHistoryId DESC);
+END;
+GO
+
+/* Preserve each existing current price as the initial history entry, without duplicating on reruns. */
+INSERT INTO dbo.LocalProductPriceHistory (LocalProductId, UnitPrice, RegistrationDate)
+SELECT p.LocalProductId, p.UnitPrice, p.RegistrationDate
+FROM dbo.LocalProducts p
+WHERE NOT EXISTS (
+    SELECT 1 FROM dbo.LocalProductPriceHistory h
+    WHERE h.LocalProductId = p.LocalProductId
+);
 GO

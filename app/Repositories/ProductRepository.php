@@ -3,11 +3,12 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
-use PDO;
+use RuntimeException;
 
 final class ProductRepository
 {
-    public function __construct(private PDO $db) {}
+    /** @param resource $db */
+    public function __construct(private $db) {}
 
     public function search(string $term, int $limit = 30): array
     {
@@ -27,18 +28,36 @@ SELECT TOP (?)
     p.Number AS ProductCode,
     p.Name AS ProductName,
     lp.Fee AS UnitPrice,
-    SYS3.fn_DateToShamsiDate(lp.StartDate) AS PriceDate
+    SYS3.fn_DateToShamsiDate(lp.StartDate) AS PriceDate,
+    CONVERT(char(10), lp.StartDate, 23) AS SortDate
 FROM SLS3.Product AS p
 INNER JOIN LatestPrice AS lp ON lp.ProductRef = p.ProductID AND lp.RowNum = 1
 WHERE p.Number LIKE ? OR p.Name LIKE ?
 ORDER BY p.Number
 SQL;
-        $stmt = $this->db->prepare($sql);
+
         $like = '%' . $term . '%';
-        $stmt->bindValue(1, max(1, min($limit, 100)), PDO::PARAM_INT);
-        $stmt->bindValue(2, $like);
-        $stmt->bindValue(3, $like);
-        $stmt->execute();
-        return $stmt->fetchAll();
+        $stmt = sqlsrv_query($this->db, $sql, [max(1, min($limit, 100)), $like, $like]);
+        if ($stmt === false) {
+            throw new RuntimeException($this->sqlsrvError('جستجوی کالا در راهکاران انجام نشد.'));
+        }
+
+        $rows = [];
+        while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
+            $rows[] = $row;
+        }
+        sqlsrv_free_stmt($stmt);
+
+        return $rows;
+    }
+
+    private function sqlsrvError(string $fallback): string
+    {
+        $errors = sqlsrv_errors(SQLSRV_ERR_ERRORS) ?: [];
+        $messages = array_map(
+            static fn(array $error): string => trim((string)($error['message'] ?? '')),
+            $errors
+        );
+        return $fallback . ($messages ? ' ' . implode(' | ', $messages) : '');
     }
 }
