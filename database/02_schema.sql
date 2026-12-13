@@ -75,6 +75,10 @@ BEGIN
 END;
 GO
 
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Invoices') AND name = N'UX_Invoices_InvoiceNumber')
+    CREATE UNIQUE INDEX UX_Invoices_InvoiceNumber ON dbo.Invoices(InvoiceNumber) WHERE InvoiceNumber IS NOT NULL;
+GO
+
 /* User-maintained products are stored only in the PishFactor database. */
 IF OBJECT_ID(N'dbo.LocalProducts', N'U') IS NULL
 BEGIN
