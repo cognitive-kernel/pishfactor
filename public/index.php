@@ -58,7 +58,7 @@ try {
   <link rel="stylesheet" href="assets/css/app.css">
 </head>
 <body>
-<header class="topbar"><h1>سامانه پیش‌فاکتور</h1><button id="settingsButton" class="secondary">تنظیمات فروشنده</button></header>
+<header class="topbar"><h1>سامانه پیش‌فاکتور</h1><div class="topbar-actions"><button id="localProductButton" class="secondary" type="button">ثبت کالای جدید</button><button id="settingsButton" class="secondary" type="button">تنظیمات فروشنده</button></div></header>
 <main class="container">
   <section class="panel">
     <h2>اطلاعات مشتری</h2>
@@ -71,7 +71,7 @@ try {
     </div>
   </section>
   <section class="panel">
-    <h2>افزودن کالا از راهکاران</h2>
+    <h2>افزودن کالا</h2><p class="muted">جستجو در کالاهای ثبت‌شده و اطلاعات راهکاران</p>
     <div class="searchline"><input id="productSearch" type="search" placeholder="جستجو بر اساس کد یا نام کالا (حداقل ۲ حرف)"><span id="searchStatus"></span></div>
     <div id="searchResults" class="results"></div>
   </section>
@@ -101,6 +101,19 @@ try {
     <label>نشانی<textarea name="address"></textarea></label>
     <label>مسیر لوگو (اختیاری)<input name="logo_path" placeholder="assets/images/logo.png"></label>
     <div class="actions"><button type="button" id="saveSettings">ذخیره تنظیمات</button><button value="cancel" class="secondary">بستن</button></div>
+  </form>
+</dialog>
+<dialog id="localProductDialog">
+  <form method="dialog" id="localProductForm">
+    <h2>ثبت کالای جدید</h2>
+    <label>جستجوی کالای ثبت‌شده برای اصلاح قیمت<input id="localProductSearch" type="search" autocomplete="off" placeholder="کد یا نام کالا"></label>
+    <div id="localProductSearchResults" class="results" aria-live="polite"></div>
+    <label>کد کالا<input name="product_code" required maxlength="80"></label>
+    <label>نام کالا<input name="product_name" required maxlength="300"></label>
+    <label>قیمت واحد (ریال)<input name="unit_price" type="number" min="0" step="0.01" required></label>
+    <label>تاریخ ثبت قیمت<input name="registration_date" type="date" required></label>
+    <div class="actions"><button type="button" id="saveLocalProduct">ذخیره کالا</button><button type="button" id="cancelLocalProduct" class="secondary">انصراف</button></div>
+    <p id="localProductMessage" role="status"></p>
   </form>
 </dialog>
 <script>window.APP_BASE_PATH = <?= json_encode($base, JSON_UNESCAPED_SLASHES) ?>;</script>
