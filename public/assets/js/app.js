@@ -272,4 +272,8 @@
   });
   $('cancelSettings').addEventListener('click', () => $('settingsDialog').close());
   renderItems();
+  request('/api/settings').then(data => {
+    state.company = data.settings || {};
+    renderPreview();
+  }).catch(error => message(error.message, 'error'));
 })();
