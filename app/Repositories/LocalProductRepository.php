@@ -44,6 +44,7 @@ final class LocalProductRepository
                 'ProductName' => (string)$row['ProductName'],
                 'UnitPrice' => (float)$row['UnitPrice'],
                 'PriceDate' => $date instanceof DateTimeInterface ? $date->format('Y-m-d') : (string)$date,
+                'SortDate' => $date instanceof DateTimeInterface ? $date->format('Y-m-d') : (string)$date,
                 'Unit' => '',
                 'Source' => 'local',
             ];
