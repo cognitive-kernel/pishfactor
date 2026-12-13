@@ -250,6 +250,8 @@
   const localProductForm = $('localProductForm');
   $('localProductButton').addEventListener('click', () => {
     $('localProductMessage').textContent = '';
+    localProductForm.elements.product_code.readOnly = false;
+    localProductForm.elements.product_name.readOnly = false;
     localProductDialog.showModal();
 
     // Initialize after the dialog is visible so the calendar can calculate
