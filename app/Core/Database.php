@@ -3,22 +3,49 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-use PDO;
 use RuntimeException;
 
 final class Database
 {
-    public static function connect(array $config): PDO
+    /**
+     * Open a SQL Server connection using the same sqlsrv_connect API
+     * already used by the existing XAMPP applications.
+     *
+     * @return resource
+     */
+    public static function connect(array $config)
     {
+        if (!function_exists('sqlsrv_connect')) {
+            throw new RuntimeException('افزونه sqlsrv در محیط اجرای وب بارگذاری نشده است.');
+        }
+
         if (($config['username'] ?? '') === '' || ($config['password'] ?? '') === '') {
             throw new RuntimeException('اطلاعات اتصال دیتابیس در فایل .env تکمیل نشده است.');
         }
-        $trust = !empty($config['trust_server_certificate']) ? 'TrustServerCertificate=1;' : 'TrustServerCertificate=0;';
-        $dsn = sprintf('sqlsrv:Server=%s;Database=%s;%sCharacterSet=UTF-8', $config['host'], $config['database'], $trust);
-        return new PDO($dsn, $config['username'], $config['password'], [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,
-        ]);
+
+        $server = (string)($config['host'] ?? '');
+        if ($server === '') {
+            throw new RuntimeException('آدرس سرور دیتابیس تنظیم نشده است.');
+        }
+
+        $connectionInfo = [
+            'Database' => (string)$config['database'],
+            'UID' => (string)$config['username'],
+            'PWD' => (string)$config['password'],
+            'CharacterSet' => 'UTF-8',
+            'TrustServerCertificate' => !empty($config['trust_server_certificate']),
+        ];
+
+        $connection = sqlsrv_connect($server, $connectionInfo);
+        if ($connection === false) {
+            $errors = sqlsrv_errors(SQLSRV_ERR_ERRORS) ?: [];
+            $messages = array_map(
+                static fn(array $error): string => trim((string)($error['message'] ?? 'SQL Server connection failed')),
+                $errors
+            );
+            throw new RuntimeException('اتصال به دیتابیس برقرار نشد: ' . implode(' | ', $messages));
+        }
+
+        return $connection;
     }
 }
