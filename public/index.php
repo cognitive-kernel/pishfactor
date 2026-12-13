@@ -120,6 +120,7 @@ try {
     <label>تلفن<input name="phone"></label>
     <label>نشانی<textarea name="address"></textarea></label>
     <label>مسیر لوگو (اختیاری)<input name="logo_path" placeholder="assets/images/logo.png"></label>
+    <label class="checkbox-label"><input type="checkbox" name="show_seller_details" checked> نمایش مشخصات فروشنده در پیش‌فاکتور</label>
     <label class="checkbox-label"><input name="show_seller_details" type="checkbox" checked> نمایش مشخصات فروشنده در فاکتور</label>
     <div class="actions"><button type="button" id="saveSettings">ذخیره تنظیمات</button><button value="cancel" class="secondary">بستن</button></div>
   </form>
