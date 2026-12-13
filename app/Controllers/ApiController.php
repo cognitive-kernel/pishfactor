@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Repositories\InvoiceRepository;
+use App\Repositories\LocalProductRepository;
 use App\Repositories\ProductRepository;
 use App\Services\InvoiceService;
 use RuntimeException;
@@ -14,6 +15,7 @@ final class ApiController
 {
     public function __construct(
         private ProductRepository $products,
+        private LocalProductRepository $localProducts,
         private ?InvoiceRepository $invoices,
         private InvoiceService $service
     ) {}
@@ -25,7 +27,17 @@ final class ApiController
             if ($method === 'GET' && $path === '/api/products') {
                 $term = trim((string)($_GET['q'] ?? ''));
                 if (mb_strlen($term) < 2) $this->respond(['items' => []]);
-                $this->respond(['items' => $this->products->search($term)]);
+                $rahkaranItems = $this->products->search($term);
+                foreach ($rahkaranItems as &$item) $item['Source'] = 'Rahkaran';
+                unset($item);
+                $localItems = $this->localProducts->search($term);
+                $this->respond(['items' => array_merge($localItems, $rahkaranItems)]);
+            }
+
+            if ($method === 'POST' && $path === '/api/local-products') {
+                $input = json_decode(file_get_contents('php://input'), true, 512, JSON_THROW_ON_ERROR);
+                $id = $this->localProducts->create(is_array($input) ? $input : []);
+                $this->respond(['success' => true, 'product_id' => $id], 201);
             }
 
             $repository = $this->invoices ?? null;
