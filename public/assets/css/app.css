@@ -3,3 +3,5 @@
 .invoice-search-card{margin-bottom:20px}.new-invoice-button{margin-top:12px;padding:8px 13px;font-size:11px}.invoice-search-card .result button:disabled{opacity:.55;cursor:wait}.paper-brand #previewCompanyAddress{max-width:260px;line-height:1.7;overflow-wrap:anywhere}.paper-brand span:empty{display:none}
 
 @media print{.invoice-search-card{display:none!important}}
+
+#localProductDialog #localProductMessage{font-size:11px;margin:12px 0 0}.topbar-actions{flex-wrap:wrap}
