@@ -2,7 +2,7 @@
   const $ = (id) => document.getElementById(id);
   const base = window.APP_BASE_PATH || '';
   const api = (path) => base + path;
-  const state = { items: [], company: {} };
+  const state = { items: [], company: {}, previewDate: '', invoiceNumber: '', viewingSaved: false };
   const money = (value) => new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 }).format(Number(value || 0));
   const message = (text, type = '') => { $('message').textContent = text; $('message').className = type; };
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -61,7 +61,7 @@
     const note = $('notes').value.trim();
     const company = state.company || {};
     const companyName = company.company_name || 'نام شرکت شما';
-    const jalaliDate = datePicker ? datePicker.getValue() : $('invoiceDate').value;
+    const jalaliDate = state.previewDate || (datePicker ? datePicker.getValue() : $('invoiceDate').value);
     $('previewDate').textContent = jalaliDate || '—';
     $('previewCustomerName').textContent = customerName || 'نام مشتری';
     $('previewCustomerNationalId').textContent = 'شناسه: ' + (nationalId || '—');
@@ -69,8 +69,10 @@
     $('previewCustomerAddress').textContent = address || 'نشانی مشتری در این قسمت نمایش داده می‌شود.';
     $('previewCompanyName').textContent = companyName;
     $('previewFooterCompany').textContent = companyName;
-    $('previewCompanyMeta').textContent = [company.national_id ? 'شناسه ملی ' + company.national_id : '', company.economic_code ? 'کد اقتصادی ' + company.economic_code : ''].filter(Boolean).join(' · ') || 'مشخصات فروشنده';
+    $('previewCompanyMeta').textContent = [company.national_id ? 'شناسه ملی ' + company.national_id : '', company.economic_code ? 'کد اقتصادی ' + company.economic_code : '', company.registration_number ? 'شماره ثبت ' + company.registration_number : ''].filter(Boolean).join(' · ') || 'مشخصات فروشنده';
+    $('previewCompanyAddress').textContent = company.address || '';
     $('previewFooterPhone').textContent = 'تلفن: ' + (company.phone || '—');
+    $('previewInvoiceNumber').textContent = state.invoiceNumber || 'پیش‌نویس';
     $('previewNotes').textContent = note || '—';
     $('previewNotesWrap').hidden = !note;
     const logo = $('previewLogo');
@@ -159,11 +161,106 @@
       items:state.items
     };
     try {
+      if (state.viewingSaved) { message('این پیش‌فاکتور ذخیره‌شده فقط برای مشاهده است. برای ثبت سند جدید، فرم را بازنشانی کنید.', 'error'); return; }
       const result = await request('/api/invoices', {method:'POST', body:JSON.stringify(payload)});
-      message('پیش‌فاکتور با شماره داخلی ' + result.invoice_id + ' ثبت شد.', 'success');
+      state.invoiceNumber = result.invoice_number || ('#' + result.invoice_id);
+      $('previewInvoiceNumber').textContent = state.invoiceNumber;
+      message('پیش‌فاکتور ' + state.invoiceNumber + ' ثبت شد.', 'success');
     } catch (error) { message(error.message, 'error'); }
   });
   $('printInvoice').addEventListener('click', () => window.print());
+
+  let invoiceSearchTimer;
+  $('invoiceSearch').addEventListener('input', () => {
+    clearTimeout(invoiceSearchTimer);
+    const term = $('invoiceSearch').value.trim();
+    if (term.length < 1) {
+      $('invoiceSearchResults').innerHTML = '';
+      $('invoiceSearchStatus').textContent = '';
+      return;
+    }
+    invoiceSearchTimer = setTimeout(async () => {
+      $('invoiceSearchStatus').textContent = 'در حال جستجو...';
+      try {
+        const data = await request('/api/invoices?q=' + encodeURIComponent(term));
+        $('invoiceSearchResults').innerHTML = data.items.length ? data.items.map(item =>
+          '<div class="result"><div><strong>' + escapeHtml(item.InvoiceNumber || ('#' + item.InvoiceId)) + ' · ' + escapeHtml(item.CustomerName || 'بدون نام مشتری') + '</strong>' +
+          '<small>تاریخ: ' + escapeHtml(item.InvoiceDate || '—') + ' · مبلغ: ' + money(item.TotalAmount) + ' ریال · تلفن: ' + escapeHtml(item.CustomerPhone || '—') + '</small></div>' +
+          '<button type="button" data-open-invoice="' + Number(item.InvoiceId) + '">نمایش پیش‌فاکتور</button></div>'
+        ).join('') : '<p class="muted">پیش‌فاکتوری پیدا نشد.</p>';
+        $('invoiceSearchStatus').textContent = data.items.length >= 50 ? '۵۰ نتیجه اخیر' : data.items.length + ' نتیجه';
+      } catch (error) {
+        $('invoiceSearchStatus').textContent = error.message;
+      }
+    }, 300);
+  });
+
+  $('invoiceSearchResults').addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-open-invoice]');
+    if (!button) return;
+    button.disabled = true;
+    try {
+      const data = await request('/api/invoices/' + Number(button.dataset.openInvoice));
+      const invoice = data.invoice;
+      const date = String(invoice.InvoiceDate || '').slice(0, 10);
+      state.company = {
+        company_name: invoice.SellerCompanyName || '',
+        economic_code: invoice.SellerEconomicCode || '',
+        national_id: invoice.SellerNationalId || '',
+        registration_number: invoice.SellerRegistrationNumber || '',
+        phone: invoice.SellerPhone || '',
+        address: invoice.SellerAddress || '',
+        logo_path: invoice.SellerLogoPath || ''
+      };
+      state.items = (invoice.items || []).map(item => ({
+        product_code: item.ProductCode,
+        product_name: item.ProductName,
+        unit: item.Unit || '',
+        quantity: Number(item.Quantity),
+        unit_price: Number(item.UnitPrice)
+      }));
+      $('customerName').value = invoice.CustomerName || '';
+      $('customerNationalId').value = invoice.CustomerNationalId || '';
+      $('customerPhone').value = invoice.CustomerPhone || '';
+      $('customerAddress').value = invoice.CustomerAddress || '';
+      $('notes').value = invoice.Notes || '';
+      $('discountAmount').value = Number(invoice.DiscountAmount || 0);
+      $('taxRate').value = Number(invoice.TaxRate || 0);
+      state.previewDate = date ? new Intl.DateTimeFormat('fa-IR-u-ca-persian', {year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date(date + 'T12:00:00')) : '';
+      state.invoiceNumber = invoice.InvoiceNumber || ('#' + invoice.InvoiceId);
+      state.viewingSaved = true;
+      $('saveInvoice').disabled = true;
+      $('saveInvoice').title = 'پیش‌فاکتور ذخیره‌شده فقط قابل مشاهده است';
+      $('previewDate').textContent = state.previewDate || '—';
+      renderItems();
+      message('پیش‌فاکتور ' + state.invoiceNumber + ' بارگذاری شد.', 'success');
+      $('invoicePreview').scrollIntoView({behavior:'smooth', block:'start'});
+    } catch (error) {
+      message(error.message, 'error');
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $('invoiceSearch').insertAdjacentHTML('afterend', '<button type="button" id="newInvoice" class="button button-outline new-invoice-button">ایجاد پیش‌فاکتور جدید</button>');
+  $('newInvoice').addEventListener('click', () => {
+    state.items = [];
+    state.previewDate = '';
+    state.invoiceNumber = '';
+    state.viewingSaved = false;
+    state.company = {};
+    ['customerName','customerNationalId','customerPhone','customerAddress','notes'].forEach(id => $(id).value = '');
+    $('discountAmount').value = '0';
+    $('taxRate').value = '0';
+    $('saveInvoice').disabled = false;
+    $('saveInvoice').title = '';
+    $('invoiceDate').value = '';
+    $('invoiceSearch').value = '';
+    $('invoiceSearchResults').innerHTML = '';
+    renderItems();
+    message('فرم پیش‌فاکتور جدید آماده است.');
+  });
+
 
   $('settingsButton').addEventListener('click', async () => {
     try {
