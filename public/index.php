@@ -59,7 +59,7 @@ try {
   <link rel="stylesheet" href="assets/css/app.css">
 </head>
 <body>
-<header class="topbar"><h1>سامانه پیش‌فاکتور</h1><div class="topbar-actions"><button id="localProductButton" class="secondary" type="button">ثبت کالای جدید</button><button id="settingsButton" class="secondary" type="button">تنظیمات فروشنده</button></div></header>
+<header class="topbar"><h1>سامانه پیش‌فاکتور</h1><div class="topbar-actions"><button id="invoiceSearchButton" class="secondary" type="button">جستجوی پیش‌فاکتور</button><button id="localProductButton" class="secondary" type="button">ثبت کالای جدید</button><button id="settingsButton" class="secondary" type="button">تنظیمات فروشنده</button></div></header>
 <main class="container">
   <div class="workspace">
     <div class="editor-column">
@@ -69,7 +69,7 @@ try {
           <label>نام مشتری<input id="customerName" type="text" autocomplete="organization" placeholder="نام شخص یا شرکت"></label>
           <label>شناسه ملی / اقتصادی<input id="customerNationalId" type="text" inputmode="numeric" placeholder="شناسه مشتری"></label>
           <label>تلفن<input id="customerPhone" type="tel" autocomplete="tel" placeholder="شماره تماس"></label>
-          <label>تاریخ پیش‌فاکتور<input id="invoiceDate" type="date"></label>
+          <label>تاریخ پیش‌فاکتور<div class="jalali-date"><input id="invoiceDateDisplay" type="text" readonly placeholder="انتخاب تاریخ شمسی"><input id="invoiceDate" type="hidden"><button type="button" class="calendar-trigger" data-calendar="invoiceDate" aria-label="انتخاب تاریخ پیش‌فاکتور">تقویم</button></div></label>
           <label class="wide">نشانی<textarea id="customerAddress" rows="2" placeholder="نشانی کامل مشتری"></textarea></label>
         </div>
       </section>
@@ -121,7 +121,6 @@ try {
     <label>نشانی<textarea name="address"></textarea></label>
     <label>مسیر لوگو (اختیاری)<input name="logo_path" placeholder="assets/images/logo.png"></label>
     <label class="checkbox-label"><input type="checkbox" name="show_seller_details" checked> نمایش مشخصات فروشنده در پیش‌فاکتور</label>
-    <label class="checkbox-label"><input name="show_seller_details" type="checkbox" checked> نمایش مشخصات فروشنده در فاکتور</label>
     <div class="actions"><button type="button" id="saveSettings">ذخیره تنظیمات</button><button value="cancel" class="secondary">بستن</button></div>
   </form>
 </dialog>
@@ -133,11 +132,24 @@ try {
     <label>کد کالا<input name="product_code" required maxlength="80"></label>
     <label>نام کالا<input name="product_name" required maxlength="300"></label>
     <label>قیمت واحد (ریال)<input name="unit_price" type="number" min="0" step="0.01" required></label>
-    <label>تاریخ ثبت قیمت<input name="registration_date" type="date" required></label>
+    <label>تاریخ ثبت قیمت<div class="jalali-date"><input id="registrationDateDisplay" type="text" readonly placeholder="انتخاب تاریخ شمسی"><input name="registration_date" id="registration_date" type="hidden" required><button type="button" class="calendar-trigger" data-calendar="registration_date" aria-label="انتخاب تاریخ ثبت قیمت">تقویم</button></div></label>
     <div class="actions"><button type="button" id="saveLocalProduct">ذخیره کالا</button><button type="button" id="cancelLocalProduct" class="secondary">انصراف</button></div>
     <p id="localProductMessage" role="status"></p>
   </form>
 </dialog>
+<dialog id="invoiceSearchDialog">
+  <form method="dialog" id="invoiceSearchForm">
+    <h2>جستجوی پیش‌فاکتورهای ثبت‌شده</h2>
+    <label>شماره، نام مشتری یا تلفن<input id="invoiceLookupSearch" type="search" autocomplete="off" placeholder="عبارت جستجو را وارد کنید"></label>
+    <div id="invoiceSearchResults" class="results" aria-live="polite"></div>
+    <div class="actions"><button type="button" class="secondary" id="closeInvoiceSearch">بستن</button></div>
+  </form>
+</dialog>
+<div id="jalaliCalendar" class="jalali-calendar" hidden role="dialog" aria-label="تقویم شمسی">
+  <div class="calendar-header"><button type="button" data-calendar-nav="-1" aria-label="ماه قبل">‹</button><strong id="calendarMonthLabel"></strong><button type="button" data-calendar-nav="1" aria-label="ماه بعد">›</button></div>
+  <div class="calendar-weekdays"><span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span></div>
+  <div id="calendarDays" class="calendar-days"></div>
+</div>
 <script>window.APP_BASE_PATH = <?= json_encode($base, JSON_UNESCAPED_SLASHES) ?>;</script>
 <script src="assets/js/app.js" defer></script>
 </body></html>
