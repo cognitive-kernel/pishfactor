@@ -31,6 +31,19 @@ final class ApiController
                 $id = ($this->invoices ?? throw new \RuntimeException('اتصال دیتابیس پیش‌فاکتور برقرار نیست.'))->create($invoice, $items);
                 $this->respond(['success' => true, 'invoice_id' => $id], 201);
             }
+            if ($method === 'GET' && $path === '/api/invoices') {
+                $term = trim((string)($_GET['q'] ?? ''));
+                if ($term === '') $this->respond(['items' => []]);
+                $this->respond(['items' => ($this->invoices ?? throw new \\RuntimeException('اتصال دیتابیس پیش‌فاکتور برقرار نیست.'))->search($term)]);
+            }
+            if ($method === 'GET' && preg_match('#^/api/invoices/(\\d+)$#', $path, $matches)) {
+                $invoice = ($this->invoices ?? throw new \\RuntimeException('اتصال دیتابیس پیش‌فاکتور برقرار نیست.'))->find((int)$matches[1]);
+                if (!$invoice) $this->respond(['error' => 'پیش‌فاکتور پیدا نشد.'], 404);
+                if (($invoice['InvoiceDate'] ?? null) instanceof \\DateTimeInterface) {
+                    $invoice['InvoiceDate'] = $invoice['InvoiceDate']->format('Y-m-d');
+                }
+                $this->respond(['invoice' => $invoice]);
+            }
             if ($method === 'GET' && $path === '/api/settings') {
                 $this->respond(['settings' => ($this->invoices ?? throw new \RuntimeException('اتصال دیتابیس پیش‌فاکتور برقرار نیست.'))->getSettings()]);
             }
