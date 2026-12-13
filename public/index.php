@@ -69,7 +69,7 @@ try {
           <label>نام مشتری<input id="customerName" type="text" autocomplete="organization" placeholder="نام شخص یا شرکت"></label>
           <label>شناسه ملی / اقتصادی<input id="customerNationalId" type="text" inputmode="numeric" placeholder="شناسه مشتری"></label>
           <label>تلفن<input id="customerPhone" type="tel" autocomplete="tel" placeholder="شماره تماس"></label>
-          <label>تاریخ پیش‌فاکتور<div class="jalali-date"><input id="invoiceDateDisplay" type="text" readonly placeholder="انتخاب تاریخ شمسی"><input id="invoiceDate" type="hidden"><button type="button" class="calendar-trigger" data-calendar="invoiceDate" aria-label="انتخاب تاریخ پیش‌فاکتور">تقویم</button></div></label>
+          <label>تاریخ پیش‌فاکتور<div class="jalali-date"><input id="invoiceDateDisplay" data-calendar="invoiceDate" type="text" readonly placeholder="انتخاب تاریخ شمسی"><input id="invoiceDate" type="hidden"><button type="button" class="calendar-trigger" data-calendar="invoiceDate" aria-label="انتخاب تاریخ پیش‌فاکتور">تقویم</button></div></label>
           <label class="wide">نشانی<textarea id="customerAddress" rows="2" placeholder="نشانی کامل مشتری"></textarea></label>
         </div>
       </section>
@@ -132,7 +132,7 @@ try {
     <label>کد کالا<input name="product_code" required maxlength="80"></label>
     <label>نام کالا<input name="product_name" required maxlength="300"></label>
     <label>قیمت واحد (ریال)<input name="unit_price" type="number" min="0" step="0.01" required></label>
-    <label>تاریخ ثبت قیمت<div class="jalali-date"><input id="registrationDateDisplay" type="text" readonly placeholder="انتخاب تاریخ شمسی"><input name="registration_date" id="registration_date" type="hidden" required><button type="button" class="calendar-trigger" data-calendar="registration_date" aria-label="انتخاب تاریخ ثبت قیمت">تقویم</button></div></label>
+    <label>تاریخ ثبت قیمت<div class="jalali-date"><input id="registrationDateDisplay" data-calendar="registration_date" type="text" readonly placeholder="انتخاب تاریخ شمسی"><input name="registration_date" id="registration_date" type="hidden" required><button type="button" class="calendar-trigger" data-calendar="registration_date" aria-label="انتخاب تاریخ ثبت قیمت">تقویم</button></div></label>
     <div class="actions"><button type="button" id="saveLocalProduct">ذخیره کالا</button><button type="button" id="cancelLocalProduct" class="secondary">انصراف</button></div>
     <p id="localProductMessage" role="status"></p>
   </form>
