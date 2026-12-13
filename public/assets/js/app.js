@@ -22,16 +22,66 @@
     return data;
   }
 
-  function totals() {
+  function calculateTotals() {
     const subtotal = state.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
     const discount = Math.min(subtotal, Math.max(0, Number($('discountAmount').value || 0)));
     const rate = Math.max(0, Math.min(100, Number($('taxRate').value || 0)));
     const tax = (subtotal - discount) * rate / 100;
     const freight = Math.max(0, Number($('freightAmount').value || 0));
-    $('subtotal').textContent = money(subtotal);
-    $('taxAmount').textContent = money(tax);
-    $('freightDisplay').textContent = money(freight);
-    $('totalAmount').textContent = money(subtotal - discount + tax + freight);
+    return { subtotal, discount, tax, freight, total: subtotal - discount + tax + freight, rate };
+  }
+
+  function setting(camel, snake) {
+    return state.sellerSettings[camel] ?? state.sellerSettings[snake] ?? '';
+  }
+
+  function renderPreview() {
+    const t = calculateTotals();
+    const sellerName = setting('CompanyName', 'company_name') || 'نام فروشنده';
+    const showSeller = setting('ShowSellerDetails', 'show_seller_details') !== false &&
+      setting('ShowSellerDetails', 'show_seller_details') !== 0 &&
+      setting('ShowSellerDetails', 'show_seller_details') !== '0';
+    $('previewSellerName').textContent = sellerName;
+    $('previewDate').textContent = 'تاریخ: ' + displayProductDate($('invoiceDate').value);
+    $('previewCustomerName').textContent = $('customerName').value.trim() || '—';
+    $('previewCustomerId').textContent = $('customerNationalId').value.trim() || '—';
+    $('previewCustomerPhone').textContent = $('customerPhone').value.trim() || '—';
+    $('previewCustomerAddress').textContent = $('customerAddress').value.trim() || '—';
+    $('previewNotes').textContent = $('notes').value.trim() || '—';
+
+    const sellerFields = [
+      ['کد اقتصادی', setting('EconomicCode', 'economic_code')],
+      ['شناسه ملی', setting('NationalId', 'national_id')],
+      ['شماره ثبت', setting('RegistrationNumber', 'registration_number')],
+      ['تلفن', setting('Phone', 'phone')],
+      ['نشانی', setting('Address', 'address')]
+    ].filter(([, value]) => value);
+    $('previewSellerDetails').hidden = !showSeller || sellerFields.length === 0;
+    $('previewSellerDetails').innerHTML = showSeller ? sellerFields.map(([label, value]) =>
+      '<span><b>' + label + ':</b> ' + escapeHtml(value) + '</span>'
+    ).join('') : '';
+
+    $('previewItems').innerHTML = state.items.length ? state.items.map((item, index) =>
+      '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(item.product_name) +
+      '<small>' + escapeHtml(item.product_code) + '</small></td><td>' + money(item.quantity) +
+      '</td><td>' + escapeHtml(item.unit || '—') + '</td><td>' + money(item.unit_price) +
+      '</td><td>' + money(item.quantity * item.unit_price) + '</td></tr>'
+    ).join('') : '<tr><td colspan="6" class="paper-empty">اقلام پیش‌فاکتور پس از افزودن کالا نمایش داده می‌شوند.</td></tr>';
+
+    $('previewSubtotal').textContent = money(t.subtotal);
+    $('previewDiscount').textContent = money(t.discount);
+    $('previewTax').textContent = money(t.tax);
+    $('previewFreight').textContent = money(t.freight);
+    $('previewTotal').textContent = money(t.total);
+  }
+
+  function totals() {
+    const t = calculateTotals();
+    $('subtotal').textContent = money(t.subtotal);
+    $('taxAmount').textContent = money(t.tax);
+    $('freightDisplay').textContent = money(t.freight);
+    $('totalAmount').textContent = money(t.total);
+    renderPreview();
   }
 
   function renderItems() {
@@ -46,11 +96,22 @@
       <td><input data-index="${index}" data-field="quantity" type="number" min="0.001" step="0.001" value="${item.quantity}"></td>
       <td>${escapeHtml(item.unit || '—')}</td>
       <td><input data-index="${index}" data-field="unit_price" type="number" min="0" step="0.01" value="${item.unit_price}"></td>
-      <td>${money(item.quantity * item.unit_price)}</td>
+      <td data-line-total="${index}">${money(item.quantity * item.unit_price)}</td>
       <td><button class="danger" data-remove="${index}">حذف</button></td></tr>`).join('');
     totals();
   }
 
+  $('invoiceItems').addEventListener('input', (event) => {
+    const field = event.target.dataset.field;
+    if (!field) return;
+    const index = Number(event.target.dataset.index);
+    const value = Number(event.target.value);
+    if (!Number.isFinite(value) || value < (field === 'quantity' ? 0.001 : 0)) return;
+    state.items[index][field] = value;
+    const line = document.querySelector('[data-line-total="' + index + '"]');
+    if (line) line.textContent = money(state.items[index].quantity * state.items[index].unit_price);
+    totals();
+  });
   $('invoiceItems').addEventListener('change', (event) => {
     const field = event.target.dataset.field;
     if (!field) return;
@@ -90,6 +151,7 @@
     renderItems();
   });
   ['discountAmount','taxRate','freightAmount'].forEach(id => $(id).addEventListener('input', totals));
+  ['customerName','customerNationalId','customerPhone','customerAddress','invoiceDate','notes'].forEach(id => $(id).addEventListener('input', renderPreview));
   $('invoiceDate').value = new Date().toISOString().slice(0,10);
 
   $('saveInvoice').addEventListener('click', async () => {
@@ -110,17 +172,8 @@
   $('printInvoice').addEventListener('click', async () => {
     try {
       const response = await request('/api/settings');
-      const settings = response.settings || {};
-      const show = settings.ShowSellerDetails === true || settings.ShowSellerDetails === 1 || settings.ShowSellerDetails === '1';
-      const details = $('sellerPrintDetails');
-      const fields = [
-        ['نام شرکت', settings.CompanyName], ['کد اقتصادی', settings.EconomicCode],
-        ['شناسه ملی', settings.NationalId], ['شماره ثبت', settings.RegistrationNumber],
-        ['تلفن', settings.Phone], ['نشانی', settings.Address]
-      ].filter(([, value]) => value);
-      details.innerHTML = show ? '<h2>' + escapeHtml(settings.CompanyName || 'مشخصات فروشنده') + '</h2>' +
-        fields.map(([label, value]) => '<div><strong>' + label + ':</strong> ' + escapeHtml(value) + '</div>').join('') : '';
-      details.hidden = !show || fields.length === 0;
+      state.sellerSettings = response.settings || {};
+      renderPreview();
       window.print();
     } catch (error) {
       message('دریافت تنظیمات فروشنده برای چاپ ناموفق بود: ' + error.message, 'error');
@@ -131,6 +184,7 @@
     try {
       const data = await request('/api/settings');
       state.sellerSettings = data.settings || {};
+      renderPreview();
       const form = $('settingsForm');
       Object.entries(data.settings || {}).forEach(([key, value]) => {
         const fieldName = key.replace(/[A-Z]/g, c => '_' + c.toLowerCase()).replace(/^_/, '');
@@ -149,7 +203,8 @@
     data.show_seller_details = form.elements.show_seller_details.checked;
     try {
       await request('/api/settings', {method:'POST', body:JSON.stringify(data)});
-      $('settingsDialog').close(); message('تنظیمات فروشنده ذخیره شد.', 'success');
+      state.sellerSettings = data;
+      $('settingsDialog').close(); renderPreview(); message('تنظیمات فروشنده ذخیره شد.', 'success');
     } catch (error) { message(error.message, 'error'); }
   });
 
@@ -216,4 +271,5 @@
   });
 
   renderItems();
+  renderPreview();
 })();
