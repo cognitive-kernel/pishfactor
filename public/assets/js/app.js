@@ -204,14 +204,16 @@
       const data = await request('/api/invoices/' + Number(button.dataset.openInvoice));
       const invoice = data.invoice;
       const date = String(invoice.InvoiceDate || '').slice(0, 10);
+      const currentCompany = await getCompanySettings();
       state.company = {
-        company_name: invoice.SellerCompanyName || '',
-        economic_code: invoice.SellerEconomicCode || '',
-        national_id: invoice.SellerNationalId || '',
-        registration_number: invoice.SellerRegistrationNumber || '',
-        phone: invoice.SellerPhone || '',
-        address: invoice.SellerAddress || '',
-        logo_path: invoice.SellerLogoPath || ''
+        ...currentCompany,
+        company_name: invoice.SellerCompanyName || currentCompany.company_name || '',
+        economic_code: invoice.SellerEconomicCode || currentCompany.economic_code || '',
+        national_id: invoice.SellerNationalId || currentCompany.national_id || '',
+        registration_number: invoice.SellerRegistrationNumber || currentCompany.registration_number || '',
+        phone: invoice.SellerPhone || currentCompany.phone || '',
+        address: invoice.SellerAddress || currentCompany.address || '',
+        logo_path: invoice.SellerLogoPath || currentCompany.logo_path || ''
       };
       state.items = (invoice.items || []).map(item => ({
         product_code: item.ProductCode,
@@ -349,19 +351,29 @@
   });
 
 
+  async function getCompanySettings() {
+    const data = await request('/api/settings');
+    return data.settings || {};
+  }
+
+  async function loadCompanySettings() {
+    state.company = await getCompanySettings();
+    renderPreview();
+    return state.company;
+  }
+
   $('settingsButton').addEventListener('click', async () => {
     try {
-      const data = await request('/api/settings');
-      state.company = data.settings || {};
+      const settings = await loadCompanySettings();
       const form = $('settingsForm');
-      Object.entries(state.company).forEach(([key, value]) => {
-        const fieldName = key.replace(/[A-Z]/g, c => '_' + c.toLowerCase());
-        const field = form.elements[fieldName];
-        if (field) field.value = value || '';
+      Object.entries(settings).forEach(([key, value]) => {
+        const field = form.elements[key];
+        if (field) field.value = value ?? '';
       });
-      renderPreview();
       $('settingsDialog').showModal();
-    } catch (error) { message(error.message, 'error'); }
+    } catch (error) {
+      message('بارگذاری تنظیمات فروشنده ناموفق بود: ' + error.message, 'error');
+    }
   });
   $('saveSettings').addEventListener('click', async () => {
     const form = $('settingsForm');
@@ -369,15 +381,15 @@
     try {
       await request('/api/settings', {method:'POST', body:JSON.stringify(data)});
       state.company = data;
-      $('settingsDialog').close();
       renderPreview();
-      message('تنظیمات فروشنده ذخیره شد.', 'success');
-    } catch (error) { message(error.message, 'error'); }
+      $('settingsDialog').close();
+      message('تنظیمات فروشنده ذخیره شد و در پیش‌نمایش اعمال شد.', 'success');
+    } catch (error) {
+      message('ذخیره تنظیمات فروشنده ناموفق بود: ' + error.message, 'error');
+    }
   });
+  $('closeSettings').addEventListener('click', () => $('settingsDialog').close());
   $('cancelSettings').addEventListener('click', () => $('settingsDialog').close());
   renderItems();
-  request('/api/settings').then(data => {
-    state.company = data.settings || {};
-    renderPreview();
-  }).catch(error => message(error.message, 'error'));
+  loadCompanySettings().catch(error => message('بارگذاری مشخصات فروشنده ناموفق بود: ' + error.message, 'error'));
 })();
