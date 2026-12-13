@@ -95,3 +95,31 @@ BEGIN
     CREATE INDEX IX_LocalProducts_Search ON dbo.LocalProducts(ProductName, RegistrationDate DESC);
 END;
 GO
+
+/* Append-only price history; LocalProducts keeps the current/latest price for fast lookup. */
+IF OBJECT_ID(N'dbo.LocalProductPriceHistory', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.LocalProductPriceHistory (
+        LocalProductPriceHistoryId BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_LocalProductPriceHistory PRIMARY KEY,
+        LocalProductId BIGINT NOT NULL,
+        UnitPrice DECIMAL(19,2) NOT NULL,
+        RegistrationDate DATE NOT NULL,
+        CreatedAt DATETIME2(0) NOT NULL CONSTRAINT DF_LocalProductPriceHistory_CreatedAt DEFAULT (SYSDATETIME()),
+        CONSTRAINT FK_LocalProductPriceHistory_LocalProducts FOREIGN KEY (LocalProductId)
+            REFERENCES dbo.LocalProducts(LocalProductId),
+        CONSTRAINT CK_LocalProductPriceHistory_UnitPrice CHECK (UnitPrice >= 0)
+    );
+    CREATE INDEX IX_LocalProductPriceHistory_Latest
+        ON dbo.LocalProductPriceHistory(LocalProductId, RegistrationDate DESC, LocalProductPriceHistoryId DESC);
+END;
+GO
+
+/* Preserve each existing current price as the initial history entry, without duplicating on reruns. */
+INSERT INTO dbo.LocalProductPriceHistory (LocalProductId, UnitPrice, RegistrationDate)
+SELECT p.LocalProductId, p.UnitPrice, p.RegistrationDate
+FROM dbo.LocalProducts p
+WHERE NOT EXISTS (
+    SELECT 1 FROM dbo.LocalProductPriceHistory h
+    WHERE h.LocalProductId = p.LocalProductId
+);
+GO
