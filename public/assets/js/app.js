@@ -363,15 +363,25 @@
   }
 
   $('settingsButton').addEventListener('click', async () => {
+    const dialog = $('settingsDialog');
+    const form = $('settingsForm');
+    const status = $('settingsMessage');
+    if (!dialog.open) dialog.showModal();
+    status.textContent = 'در حال دریافت مشخصات فروشنده...';
+    status.className = '';
     try {
       const settings = await loadCompanySettings();
-      const form = $('settingsForm');
       Object.entries(settings).forEach(([key, value]) => {
         const field = form.elements[key];
         if (field) field.value = value ?? '';
       });
-      $('settingsDialog').showModal();
+      status.textContent = Object.values(settings).some(value => String(value ?? '').trim() !== '')
+        ? 'مشخصات فروشنده بارگذاری شد.'
+        : 'هنوز مشخصات فروشنده ثبت نشده است؛ اطلاعات را وارد و ذخیره کنید.';
+      status.className = 'success';
     } catch (error) {
+      status.textContent = 'دریافت اطلاعات از پایگاه داده ناموفق بود: ' + error.message;
+      status.className = 'error';
       message('بارگذاری تنظیمات فروشنده ناموفق بود: ' + error.message, 'error');
     }
   });
