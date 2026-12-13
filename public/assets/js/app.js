@@ -69,7 +69,7 @@
     $('previewCustomerAddress').textContent = address || 'نشانی مشتری در این قسمت نمایش داده می‌شود.';
     $('previewCompanyName').textContent = companyName;
     $('previewFooterCompany').textContent = companyName;
-    $('previewCompanyMeta').textContent = [company.national_id ? 'شناسه ملی ' + company.national_id : '', company.economic_code ? 'کد اقتصادی ' + company.economic_code : '', company.registration_number ? 'شماره ثبت ' + company.registration_number : ''].filter(Boolean).join(' · ') || 'مشخصات فروشنده';
+    $('previewCompanyMeta').textContent = [company.national_id ? 'شناسه ملی ' + company.national_id : '', company.economic_code ? 'کد اقتصادی ' + company.economic_code : '', company.registration_number ? 'شماره ثبت ' + company.registration_number : '', company.phone ? 'تلفن ' + company.phone : ''].filter(Boolean).join(' · ') || 'مشخصات فروشنده';
     $('previewCompanyAddress').textContent = company.address || '';
     $('previewFooterPhone').textContent = 'تلفن: ' + (company.phone || '—');
     $('previewInvoiceNumber').textContent = state.invoiceNumber || 'پیش‌نویس';
