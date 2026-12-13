@@ -135,7 +135,7 @@ try {
     <label class="field"><span>کد کالا</span><input name="product_code" required maxlength="80"></label>
     <label class="field"><span>نام کالا</span><input name="product_name" required maxlength="300"></label>
     <label class="field"><span>قیمت واحد (ریال)</span><input name="unit_price" type="number" min="0" step="0.01" required></label>
-    <label class="field"><span>تاریخ ثبت</span><input name="registration_date" type="date" required></label>
+    <label class="field date-field"><span>تاریخ ثبت <b>شمسی</b></span><input id="localProductRegistrationDate" name="registration_date" type="text" inputmode="none" autocomplete="off" placeholder="انتخاب تاریخ شمسی" aria-label="تاریخ ثبت شمسی" required></label>
     <div class="dialog-actions"><button type="button" id="saveLocalProduct" class="button button-primary">ذخیره کالا</button><button type="button" id="cancelLocalProduct" class="button button-outline">انصراف</button></div>
     <p id="localProductMessage" role="status" aria-live="polite"></p>
   </form>
