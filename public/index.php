@@ -131,7 +131,7 @@ try {
 </dialog>
 <dialog id="localProductDialog" class="settings-dialog">
   <form method="dialog" id="localProductForm">
-    <div class="dialog-heading"><div><span class="preview-kicker">LOCAL PRODUCT</span><h2>ثبت کالای جدید</h2></div><button value="cancel" class="dialog-close" aria-label="بستن">×</button></div>
+    <div class="dialog-heading"><div><span class="preview-kicker">LOCAL PRODUCT</span><h2>ثبت کالای جدید</h2></div><button type="button" id="closeLocalProduct" class="dialog-close" aria-label="بستن">×</button></div>
     <label class="field"><span>جستجوی کالای ثبت‌شده برای اصلاح قیمت</span><input id="localProductSearch" type="search" autocomplete="off" placeholder="کد یا نام کالا..."></label>
     <div id="localProductSearchResults" class="results" aria-live="polite"></div>
     <label class="field"><span>کد کالا</span><input name="product_code" required maxlength="80"></label>
