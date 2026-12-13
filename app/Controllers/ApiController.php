@@ -54,6 +54,19 @@ final class ApiController
                 $id = $this->localProducts->create(is_array($input) ? $input : []);
                 $this->respond(['success' => true, 'product_id' => $id], 201);
             }
+            if ($method === 'GET' && $path === '/api/invoices') {
+                $term = trim((string)($_GET['q'] ?? ''));
+                $items = ($this->invoices ?? throw new \\RuntimeException('اتصال دیتابیس پیش‌فاکتور برقرار نیست.'))->search($term);
+                $this->respond(['items' => $items]);
+            }
+            if ($method === 'GET' && preg_match('#^/api/invoices/(\\d+)$#', $path, $match)) {
+                $invoice = ($this->invoices ?? throw new \\RuntimeException('اتصال دیتابیس پیش‌فاکتور برقرار نیست.'))->find((int)$match[1]);
+                if ($invoice === null) $this->respond(['error' => 'پیش‌فاکتور پیدا نشد.'], 404);
+                if (($invoice['InvoiceDate'] ?? null) instanceof \\DateTimeInterface) {
+                    $invoice['InvoiceDate'] = $invoice['InvoiceDate']->format('Y-m-d');
+                }
+                $this->respond(['invoice' => $invoice]);
+            }
             if ($method === 'POST' && $path === '/api/invoices') {
                 $input = json_decode(file_get_contents('php://input'), true, 512, JSON_THROW_ON_ERROR);
                 [$invoice, $items] = $this->service->validateAndCalculate($input);
