@@ -20,6 +20,7 @@ BEGIN
         Notes NVARCHAR(2000) NULL,
         Subtotal DECIMAL(19,2) NOT NULL CONSTRAINT DF_Invoices_Subtotal DEFAULT (0),
         DiscountAmount DECIMAL(19,2) NOT NULL CONSTRAINT DF_Invoices_Discount DEFAULT (0),
+        FreightAmount DECIMAL(19,2) NOT NULL CONSTRAINT DF_Invoices_Freight DEFAULT (0),
         TaxRate DECIMAL(7,3) NOT NULL CONSTRAINT DF_Invoices_TaxRate DEFAULT (0),
         TaxAmount DECIMAL(19,2) NOT NULL CONSTRAINT DF_Invoices_TaxAmount DEFAULT (0),
         TotalAmount DECIMAL(19,2) NOT NULL CONSTRAINT DF_Invoices_Total DEFAULT (0),
@@ -27,6 +28,10 @@ BEGIN
     );
     CREATE INDEX IX_Invoices_InvoiceDate ON dbo.Invoices(InvoiceDate DESC);
 END;
+GO
+
+IF COL_LENGTH(N'dbo.Invoices', N'FreightAmount') IS NULL
+    ALTER TABLE dbo.Invoices ADD FreightAmount DECIMAL(19,2) NOT NULL CONSTRAINT DF_Invoices_Freight_Migration DEFAULT (0);
 GO
 
 IF OBJECT_ID(N'dbo.InvoiceItems', N'U') IS NULL
@@ -59,12 +64,17 @@ BEGIN
         Phone NVARCHAR(50) NULL,
         Address NVARCHAR(1000) NULL,
         LogoPath NVARCHAR(500) NULL,
+        ShowSellerDetails BIT NOT NULL CONSTRAINT DF_CompanySettings_ShowSellerDetails DEFAULT (1),
         UpdatedAt DATETIME2(0) NOT NULL CONSTRAINT DF_CompanySettings_UpdatedAt DEFAULT (SYSDATETIME()),
         CONSTRAINT CK_CompanySettings_Singleton CHECK (CompanySettingId = 1)
     );
 END;
 GO
 
+
+IF COL_LENGTH(N'dbo.CompanySettings', N'ShowSellerDetails') IS NULL
+    ALTER TABLE dbo.CompanySettings ADD ShowSellerDetails BIT NOT NULL CONSTRAINT DF_CompanySettings_ShowSellerDetails_Migration DEFAULT (1);
+GO
 
 /* User-maintained products and append-only price history. */
 IF OBJECT_ID(N'dbo.LocalProducts', N'U') IS NULL
