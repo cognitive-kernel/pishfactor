@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Repositories\InvoiceRepository;
+use App\Repositories\LocalProductRepository;
 use App\Repositories\ProductRepository;
 use App\Services\InvoiceService;
 use Throwable;
