@@ -28,12 +28,12 @@ if ($uri === '//') $uri = '/';
 
 try {
     if (str_starts_with($uri, '/api/')) {
-        $isProductSearch = $uri === '/api/products';
-        $appDb = $isProductSearch ? null : Database::connect($config['app']);
-        $sourceDb = $isProductSearch ? Database::connect($config['rahkaran']) : null;
+        $appDb = Database::connect($config['app']);
+        $sourceDb = $uri === '/api/products' ? Database::connect($config['rahkaran']) : null;
         $controller = new ApiController(
             new ProductRepository($sourceDb ?? $appDb),
-            $appDb ? new InvoiceRepository($appDb) : null,
+            new LocalProductRepository($appDb),
+            new InvoiceRepository($appDb),
             new InvoiceService()
         );
         $controller->dispatch($_SERVER['REQUEST_METHOD'] ?? 'GET', $uri);
