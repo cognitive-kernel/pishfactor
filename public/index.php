@@ -126,6 +126,7 @@ try {
     <div class="form-grid"><label class="field"><span>کد اقتصادی</span><input name="economic_code"></label><label class="field"><span>شناسه ملی</span><input name="national_id"></label><label class="field"><span>شماره ثبت</span><input name="registration_number"></label><label class="field"><span>تلفن</span><input name="phone"></label></div>
     <label class="field"><span>نشانی</span><textarea name="address" rows="2"></textarea></label>
     <label class="field"><span>مسیر لوگو (اختیاری)</span><input name="logo_path" placeholder="assets/images/logo.png"></label>
+    <p id="settingsMessage" role="status" aria-live="polite"></p>
     <div class="dialog-actions"><button type="button" id="saveSettings" class="button button-primary">ذخیره تنظیمات</button><button type="button" id="cancelSettings" class="button button-outline">انصراف</button></div>
   </form>
 </dialog>
