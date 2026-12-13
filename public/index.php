@@ -121,7 +121,7 @@ try {
 </main>
 <dialog id="settingsDialog" class="settings-dialog">
   <form method="dialog" id="settingsForm">
-    <div class="dialog-heading"><div><span class="preview-kicker">COMPANY PROFILE</span><h2>تنظیمات فروشنده</h2></div><button type="button" id="closeLocalProduct" class="dialog-close" aria-label="بستن">×</button></div>
+    <div class="dialog-heading"><div><span class="preview-kicker">COMPANY PROFILE</span><h2>تنظیمات فروشنده</h2></div><button type="button" id="closeSettings" class="dialog-close" aria-label="بستن">×</button></div>
     <label class="field"><span>نام شرکت</span><input name="company_name" placeholder="نام کامل شرکت"></label>
     <div class="form-grid"><label class="field"><span>کد اقتصادی</span><input name="economic_code"></label><label class="field"><span>شناسه ملی</span><input name="national_id"></label><label class="field"><span>شماره ثبت</span><input name="registration_number"></label><label class="field"><span>تلفن</span><input name="phone"></label></div>
     <label class="field"><span>نشانی</span><textarea name="address" rows="2"></textarea></label>
