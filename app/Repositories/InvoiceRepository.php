@@ -18,12 +18,14 @@ final class InvoiceRepository
         }
 
         try {
-            $sql = 'INSERT INTO dbo.Invoices (InvoiceNumber, InvoiceDate, CustomerName, CustomerNationalId, CustomerPhone, CustomerAddress, Notes, Subtotal, DiscountAmount, TaxRate, TaxAmount, TotalAmount, CreatedAt) OUTPUT INSERTED.InvoiceId VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIME())';
+            $sql = 'INSERT INTO dbo.Invoices (InvoiceNumber, InvoiceDate, CustomerName, CustomerNationalId, CustomerPhone, CustomerAddress, Notes, Subtotal, DiscountAmount, TaxRate, TaxAmount, TotalAmount, SellerCompanyName, SellerEconomicCode, SellerNationalId, SellerRegistrationNumber, SellerPhone, SellerAddress, SellerLogoPath, CreatedAt) OUTPUT INSERTED.InvoiceId VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIME())';
             $params = [
                 $invoice['invoice_number'], $invoice['invoice_date'], $invoice['customer_name'],
                 $invoice['customer_national_id'], $invoice['customer_phone'], $invoice['customer_address'],
                 $invoice['notes'], $invoice['subtotal'], $invoice['discount_amount'],
                 $invoice['tax_rate'], $invoice['tax_amount'], $invoice['total_amount'],
+                $invoice['seller_company_name'], $invoice['seller_economic_code'], $invoice['seller_national_id'],
+                $invoice['seller_registration_number'], $invoice['seller_phone'], $invoice['seller_address'], $invoice['seller_logo_path'],
             ];
             $stmt = sqlsrv_query($this->db, $sql, $params);
             if ($stmt === false) {
@@ -36,6 +38,12 @@ final class InvoiceRepository
             if ($id <= 0) {
                 throw new RuntimeException('شناسه پیش‌فاکتور از دیتابیس دریافت نشد.');
             }
+            $number = 'PF-' . str_pad((string)$id, 8, '0', STR_PAD_LEFT);
+            $numberStmt = sqlsrv_query($this->db, 'UPDATE dbo.Invoices SET InvoiceNumber = ? WHERE InvoiceId = ?', [$number, $id]);
+            if ($numberStmt === false) {
+                throw new RuntimeException($this->sqlsrvError('تخصیص شماره پیش‌فاکتور ناموفق بود.'));
+            }
+            sqlsrv_free_stmt($numberStmt);
 
             $itemSql = 'INSERT INTO dbo.InvoiceItems (InvoiceId, ProductCode, ProductName, Unit, Quantity, UnitPrice, LineTotal) VALUES (?, ?, ?, ?, ?, ?, ?)';
             foreach ($items as $item) {
@@ -84,6 +92,27 @@ final class InvoiceRepository
         sqlsrv_free_stmt($items);
 
         return $invoice;
+    }
+
+    public function search(string $term): array
+    {
+        $term = trim($term);
+        $like = '%' . $term . '%';
+        $sql = "SELECT TOP (50) InvoiceId, InvoiceNumber, InvoiceDate, CustomerName, CustomerPhone, TotalAmount, CreatedAt
+                FROM dbo.Invoices
+                WHERE InvoiceNumber LIKE ? OR CustomerName LIKE ? OR CustomerPhone LIKE ? OR CONVERT(NVARCHAR(30), InvoiceId) LIKE ?
+                ORDER BY InvoiceId DESC";
+        $stmt = sqlsrv_query($this->db, $sql, [$like, $like, $like, $like]);
+        if ($stmt === false) {
+            throw new RuntimeException($this->sqlsrvError('جستجوی پیش‌فاکتورها ناموفق بود.'));
+        }
+        $rows = [];
+        while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
+            $row['InvoiceDate'] = $row['InvoiceDate'] instanceof \\DateTimeInterface ? $row['InvoiceDate']->format('Y-m-d') : (string)$row['InvoiceDate'];
+            $rows[] = $row;
+        }
+        sqlsrv_free_stmt($stmt);
+        return $rows;
     }
 
     public function getSettings(): ?array
