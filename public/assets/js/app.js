@@ -276,6 +276,42 @@
     }
   });
   $('cancelLocalProduct').addEventListener('click', () => localProductDialog.close());
+  $('closeLocalProduct').addEventListener('click', () => localProductDialog.close());
+
+  let localProductSearchTimer;
+  $('localProductSearch').addEventListener('input', () => {
+    clearTimeout(localProductSearchTimer);
+    const term = $('localProductSearch').value.trim();
+    if (term.length < 1) {
+      $('localProductSearchResults').innerHTML = '';
+      return;
+    }
+    localProductSearchTimer = setTimeout(async () => {
+      try {
+        const data = await request('/api/local-products?q=' + encodeURIComponent(term));
+        $('localProductSearchResults').innerHTML = data.items.length ? data.items.map(item =>
+          '<div class="result"><div><strong>' + escapeHtml(item.ProductName) + '</strong>' +
+          '<small>' + escapeHtml(item.ProductCode) + ' · آخرین قیمت: ' + money(item.UnitPrice) + ' ریال · تاریخ: ' + escapeHtml(item.PriceDate || '—') + '</small></div>' +
+          '<button type="button" data-select-local="' + escapeHtml(item.ProductCode) + '" data-name="' + escapeHtml(item.ProductName) + '" data-price="' + Number(item.UnitPrice) + '">ویرایش قیمت</button></div>'
+        ).join('') : '<p class="muted">کالای ثبت‌شده‌ای پیدا نشد.</p>';
+      } catch (error) {
+        $('localProductSearchResults').innerHTML = '<p class="error">' + escapeHtml(error.message) + '</p>';
+      }
+    }, 250);
+  });
+  $('localProductSearchResults').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-select-local]');
+    if (!button) return;
+    localProductForm.elements.product_code.value = button.dataset.selectLocal;
+    localProductForm.elements.product_name.value = button.dataset.name;
+    localProductForm.elements.unit_price.value = button.dataset.price;
+    localProductForm.elements.product_code.readOnly = true;
+    localProductForm.elements.product_name.readOnly = true;
+    $('localProductMessage').textContent = 'کالا انتخاب شد؛ قیمت جدید و تاریخ ثبت را وارد کنید.';
+    $('localProductMessage').className = '';
+    $('localProductSearchResults').innerHTML = '';
+  });
+
   $('saveLocalProduct').addEventListener('click', async () => {
     if (!localProductForm.reportValidity()) return;
     const data = Object.fromEntries(new FormData(localProductForm).entries());
@@ -287,10 +323,14 @@
       localProductForm.elements.product_code.value = '';
       localProductForm.elements.product_name.value = '';
       localProductForm.elements.unit_price.value = '';
+      localProductForm.elements.product_code.readOnly = false;
+      localProductForm.elements.product_name.readOnly = false;
+      $('localProductSearch').value = '';
+      $('localProductSearchResults').innerHTML = '';
       localProductDialog.close();
       $('productSearch').value = data.product_code;
       $('productSearch').dispatchEvent(new Event('input'));
-      message('کالای جدید با موفقیت ثبت شد.', 'success');
+      message('قیمت کالا با موفقیت ثبت شد؛ سوابق قیمت قبلی حفظ شده است.', 'success');
     } catch (error) {
       $('localProductMessage').textContent = error.message;
       $('localProductMessage').className = 'error';
