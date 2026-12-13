@@ -115,7 +115,7 @@ final class LocalProductRepository
 
             if (!sqlsrv_commit($this->db)) throw new RuntimeException($this->sqlsrvError('ثبت قیمت نهایی نشد.'));
             return $id;
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             sqlsrv_rollback($this->db);
             throw $e;
         }
