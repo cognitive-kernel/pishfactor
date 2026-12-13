@@ -18,10 +18,18 @@ final class LocalProductRepository
         $like = '%' . trim($term) . '%';
         $stmt = sqlsrv_query(
             $this->db,
-            'SELECT TOP (?) ProductCode, ProductName, UnitPrice, RegistrationDate
-             FROM dbo.LocalProducts
-             WHERE ProductCode LIKE ? OR ProductName LIKE ?
-             ORDER BY RegistrationDate DESC, LocalProductId DESC',
+            'SELECT TOP (?) p.ProductCode, p.ProductName,
+                    COALESCE(h.UnitPrice, p.UnitPrice) AS UnitPrice,
+                    COALESCE(h.RegistrationDate, p.RegistrationDate) AS RegistrationDate
+             FROM dbo.LocalProducts p
+             OUTER APPLY (
+                 SELECT TOP (1) ph.UnitPrice, ph.RegistrationDate
+                 FROM dbo.LocalProductPriceHistory ph
+                 WHERE ph.LocalProductId = p.LocalProductId
+                 ORDER BY ph.RegistrationDate DESC, ph.LocalProductPriceHistoryId DESC
+             ) h
+             WHERE p.ProductCode LIKE ? OR p.ProductName LIKE ?
+             ORDER BY COALESCE(h.RegistrationDate, p.RegistrationDate) DESC, p.LocalProductId DESC',
             [max(1, min($limit, 100)), $like, $like]
         );
         if ($stmt === false) {
@@ -58,27 +66,59 @@ final class LocalProductRepository
         }
         $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
         if (!$parsedDate || $parsedDate->format('Y-m-d') !== $date) {
-            throw new InvalidArgumentException('تاریخ ثبت کالا معتبر نیست.');
+            throw new InvalidArgumentException('تاریخ ثبت قیمت معتبر نیست.');
         }
-        $stmt = sqlsrv_query(
-            $this->db,
-            'INSERT INTO dbo.LocalProducts (ProductCode, ProductName, UnitPrice, RegistrationDate)
-             OUTPUT INSERTED.LocalProductId
-             VALUES (?, ?, ?, ?)',
-            [$code, $name, $price, $date]
-        );
-        if ($stmt === false) {
-            $errors = sqlsrv_errors(SQLSRV_ERR_ERRORS) ?: [];
-            foreach ($errors as $error) {
-                if ((int)($error['code'] ?? 0) === 2601 || (int)($error['code'] ?? 0) === 2627) {
-                    throw new RuntimeException('این کد کالا قبلاً ثبت شده است.');
+
+        if (!sqlsrv_begin_transaction($this->db)) {
+            throw new RuntimeException($this->sqlsrvError('شروع تراکنش ثبت قیمت ناموفق بود.'));
+        }
+
+        try {
+            $find = sqlsrv_query(
+                $this->db,
+                'SELECT LocalProductId FROM dbo.LocalProducts WITH (UPDLOCK, HOLDLOCK) WHERE ProductCode = ?',
+                [$code]
+            );
+            if ($find === false) throw new RuntimeException($this->sqlsrvError('بررسی کالای ثبت‌شده ناموفق بود.'));
+            $existing = sqlsrv_fetch_array($find, SQLSRV_FETCH_ASSOC);
+            sqlsrv_free_stmt($find);
+
+            if ($existing) {
+                $id = (int)$existing['LocalProductId'];
+                $stmt = sqlsrv_query(
+                    $this->db,
+                    'UPDATE dbo.LocalProducts SET ProductName = ?, UnitPrice = ?, RegistrationDate = ? WHERE LocalProductId = ?',
+                    [$name, $price, $date, $id]
+                );
+            } else {
+                $stmt = sqlsrv_query(
+                    $this->db,
+                    'INSERT INTO dbo.LocalProducts (ProductCode, ProductName, UnitPrice, RegistrationDate)
+                     OUTPUT INSERTED.LocalProductId VALUES (?, ?, ?, ?)',
+                    [$code, $name, $price, $date]
+                );
+                if ($stmt !== false) {
+                    $row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC);
+                    $id = (int)($row['LocalProductId'] ?? 0);
                 }
             }
-            throw new RuntimeException($this->sqlsrvError('ثبت کالای جدید ناموفق بود.'));
+            if ($stmt === false) throw new RuntimeException($this->sqlsrvError('ذخیره اطلاعات کالا ناموفق بود.'));
+            sqlsrv_free_stmt($stmt);
+
+            $history = sqlsrv_query(
+                $this->db,
+                'INSERT INTO dbo.LocalProductPriceHistory (LocalProductId, UnitPrice, RegistrationDate) VALUES (?, ?, ?)',
+                [$id, $price, $date]
+            );
+            if ($history === false) throw new RuntimeException($this->sqlsrvError('ثبت سابقه قیمت ناموفق بود.'));
+            sqlsrv_free_stmt($history);
+
+            if (!sqlsrv_commit($this->db)) throw new RuntimeException($this->sqlsrvError('ثبت قیمت نهایی نشد.'));
+            return $id;
+        } catch (\\Throwable $e) {
+            sqlsrv_rollback($this->db);
+            throw $e;
         }
-        $row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC);
-        sqlsrv_free_stmt($stmt);
-        return (int)($row['LocalProductId'] ?? 0);
     }
 
     private function sqlsrvError(string $fallback): string
