@@ -74,3 +74,20 @@ BEGIN
     );
 END;
 GO
+
+/* User-maintained products are stored only in the PishFactor database. */
+IF OBJECT_ID(N'dbo.LocalProducts', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.LocalProducts (
+        LocalProductId BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_LocalProducts PRIMARY KEY,
+        ProductCode NVARCHAR(80) NOT NULL,
+        ProductName NVARCHAR(300) NOT NULL,
+        UnitPrice DECIMAL(19,2) NOT NULL,
+        RegistrationDate DATE NOT NULL,
+        CreatedAt DATETIME2(0) NOT NULL CONSTRAINT DF_LocalProducts_CreatedAt DEFAULT (SYSDATETIME()),
+        CONSTRAINT CK_LocalProducts_UnitPrice CHECK (UnitPrice >= 0)
+    );
+    CREATE UNIQUE INDEX UX_LocalProducts_ProductCode ON dbo.LocalProducts(ProductCode);
+    CREATE INDEX IX_LocalProducts_Search ON dbo.LocalProducts(ProductName, RegistrationDate DESC);
+END;
+GO
