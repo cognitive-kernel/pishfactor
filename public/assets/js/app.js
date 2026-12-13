@@ -7,6 +7,7 @@
   const message = (text, type = '') => { $('message').textContent = text; $('message').className = type; };
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let datePicker = null;
+  let localProductDatePicker = null;
 
   async function request(path, options = {}) {
     const response = await fetch(api(path), { headers: {'Content-Type':'application/json', ...(options.headers || {})}, ...options });
@@ -149,6 +150,26 @@
     $('invoiceDate').placeholder = 'تقویم بارگذاری نشد';
   }
 
+  if (window.iZiDatePicker) {
+    localProductDatePicker = new window.iZiDatePicker('#localProductRegistrationDate', {
+      value: new Date(),
+      calendar: 'jalali',
+      locale: 'fa',
+      inputDigits: 'latn',
+      accent: '#0f8b83',
+      size: 'md',
+      theme: 'light',
+      showPreview: true,
+      showMonthYearSelector: true,
+      yearPicker: 'grid',
+      footerButtons: ['today', 'clear'],
+      highlightToday: true,
+      highlightWeekend: true,
+      suppressKeyboard: 'auto',
+      animation: 'fade'
+    });
+  }
+
   $('saveInvoice').addEventListener('click', async () => {
     if (!state.items.length) { message('ابتدا کالا اضافه کنید.', 'error'); return; }
     const invoiceDate = datePicker ? datePicker.getValue('iso') : '';
@@ -260,10 +281,14 @@
   $('saveLocalProduct').addEventListener('click', async () => {
     if (!localProductForm.reportValidity()) return;
     const data = Object.fromEntries(new FormData(localProductForm).entries());
+    data.registration_date = localProductDatePicker ? localProductDatePicker.getValue('iso') : '';
+    if (!data.registration_date) { $('localProductMessage').textContent = 'تاریخ شمسی را انتخاب کنید.'; $('localProductMessage').className = 'error'; return; }
     data.unit_price = Number(data.unit_price);
     try {
       await request('/api/local-products', {method:'POST', body:JSON.stringify(data)});
-      localProductForm.reset();
+      localProductForm.elements.product_code.value = '';
+      localProductForm.elements.product_name.value = '';
+      localProductForm.elements.unit_price.value = '';
       localProductDialog.close();
       $('productSearch').value = data.product_code;
       $('productSearch').dispatchEvent(new Event('input'));
