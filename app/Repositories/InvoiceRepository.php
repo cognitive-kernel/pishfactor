@@ -35,6 +35,35 @@ final class InvoiceRepository
         }
     }
 
+    public function search(string $term): array
+    {
+        $term = trim($term);
+        if ($term === '') return [];
+        $like = '%' . $term . '%';
+        $sql = "SELECT TOP (50) InvoiceId, InvoiceNumber, InvoiceDate, CustomerName, CustomerPhone, TotalAmount, CreatedAt
+                FROM dbo.Invoices
+                WHERE CONVERT(NVARCHAR(30), InvoiceId) LIKE ?
+                   OR ISNULL(InvoiceNumber, N'') LIKE ?
+                   OR ISNULL(CustomerName, N'') LIKE ?
+                   OR ISNULL(CustomerPhone, N'') LIKE ?
+                ORDER BY CreatedAt DESC, InvoiceId DESC";
+        $stmt = sqlsrv_query($this->db, $sql, [$like, $like, $like, $like]);
+        if ($stmt === false) {
+            throw new RuntimeException($this->sqlsrvError('جستجوی پیش‌فاکتورها ناموفق بود.'));
+        }
+        $rows = [];
+        while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
+            foreach (['InvoiceDate', 'CreatedAt'] as $field) {
+                if (($row[$field] ?? null) instanceof \DateTimeInterface) {
+                    $row[$field] = $row[$field]->format($field === 'InvoiceDate' ? 'Y-m-d' : 'Y-m-d H:i:s');
+                }
+            }
+            $rows[] = $row;
+        }
+        sqlsrv_free_stmt($stmt);
+        return $rows;
+    }
+
     public function find(int $id): ?array
     {
         $stmt = $this->db->prepare('SELECT * FROM dbo.Invoices WHERE InvoiceId = ?');
