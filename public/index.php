@@ -61,6 +61,7 @@ try {
 <body>
 <header class="topbar"><h1>سامانه پیش‌فاکتور</h1><div class="topbar-actions"><button id="localProductButton" class="secondary" type="button">ثبت کالای جدید</button><button id="settingsButton" class="secondary" type="button">تنظیمات فروشنده</button></div></header>
 <main class="container">
+  <section id="sellerPrintDetails" class="seller-print" aria-label="مشخصات فروشنده"></section>
   <section class="panel">
     <h2>اطلاعات مشتری</h2>
     <div class="grid">
@@ -82,6 +83,7 @@ try {
     <div class="totals">
       <label>تخفیف<input id="discountAmount" type="number" min="0" step="0.01" value="0"></label>
       <label>مالیات و ارزش افزوده (%)<input id="taxRate" type="number" min="0" max="100" step="0.01" value="0"></label>
+      <label>کرایه حمل (ریال)<input id="freightAmount" type="number" min="0" step="0.01" value="0"></label>
       <div>جمع کالاها: <strong id="subtotal">۰</strong></div>
       <div>مالیات: <strong id="taxAmount">۰</strong></div>
       <div>مبلغ نهایی: <strong id="totalAmount">۰</strong></div>
@@ -101,6 +103,7 @@ try {
     <label>تلفن<input name="phone"></label>
     <label>نشانی<textarea name="address"></textarea></label>
     <label>مسیر لوگو (اختیاری)<input name="logo_path" placeholder="assets/images/logo.png"></label>
+    <label class="checkbox-label"><input name="show_seller_details" type="checkbox" checked> نمایش مشخصات فروشنده در فاکتور</label>
     <div class="actions"><button type="button" id="saveSettings">ذخیره تنظیمات</button><button value="cancel" class="secondary">بستن</button></div>
   </form>
 </dialog>
