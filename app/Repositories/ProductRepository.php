@@ -30,7 +30,7 @@ SELECT TOP (?)
     SYS3.fn_DateToShamsiDate(lp.StartDate) AS PriceDate,
     CONVERT(char(10), lp.StartDate, 23) AS SortDate
 FROM SLS3.Product AS p
-INNER JOIN LatestPrice AS lp ON lp.ProductRef = p.ProductID AND lp.RowNum = 1
+LEFT JOIN LatestPrice AS lp ON lp.ProductRef = p.ProductID AND lp.RowNum = 1
 WHERE p.Number LIKE ? OR p.Name LIKE ?
 ORDER BY p.Number
 SQL;
