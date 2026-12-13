@@ -30,6 +30,7 @@
     const freight = Math.max(0, Number($('freightAmount').value || 0));
     $('subtotal').textContent = money(subtotal);
     $('taxAmount').textContent = money(tax);
+    $('freightDisplay').textContent = money(freight);
     $('totalAmount').textContent = money(subtotal - discount + tax + freight);
   }
 
