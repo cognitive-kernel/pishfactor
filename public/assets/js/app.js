@@ -154,6 +154,15 @@
       setting('ShowSellerDetails', 'show_seller_details') !== 0 &&
       setting('ShowSellerDetails', 'show_seller_details') !== '0';
     $('previewSellerName').textContent = sellerName;
+    const logoPath = String(setting('LogoPath', 'logo_path') || '').trim();
+    const logo = $('previewSellerLogo');
+    logo.hidden = !logoPath;
+    if (logoPath) {
+      logo.src = logoPath;
+      logo.onerror = () => { logo.hidden = true; };
+    } else {
+      logo.removeAttribute('src');
+    }
     $('previewDate').textContent = 'تاریخ: ' + displayProductDate($('invoiceDate').value);
     $('previewCustomerName').textContent = $('customerName').value.trim() || '—';
     $('previewCustomerId').textContent = $('customerNationalId').value.trim() || '—';
@@ -279,7 +288,7 @@
     try {
       const result = await request('/api/invoices', {method:'POST', body:JSON.stringify(payload)});
       $('previewInvoiceNumber').textContent = result.invoice_number || String(result.invoice_id);
-      message('پیش‌فاکتور با شماره داخلی ' + result.invoice_id + ' ثبت شد.', 'success');
+      message('پیش‌فاکتور با شماره ' + (result.invoice_number || result.invoice_id) + ' ثبت شد.', 'success');
     } catch (error) { message(error.message, 'error'); }
   });
   $('printInvoice').addEventListener('click', async () => {
@@ -379,6 +388,16 @@
         quantity: Number(item.Quantity),
         unit_price: Number(item.UnitPrice)
       }));
+      state.sellerSettings = {
+        ...state.sellerSettings,
+        CompanyName: invoice.SellerCompanyName || state.sellerSettings.CompanyName || '',
+        EconomicCode: invoice.SellerEconomicCode || state.sellerSettings.EconomicCode || '',
+        NationalId: invoice.SellerNationalId || state.sellerSettings.NationalId || '',
+        RegistrationNumber: invoice.SellerRegistrationNumber || state.sellerSettings.RegistrationNumber || '',
+        Phone: invoice.SellerPhone || state.sellerSettings.Phone || '',
+        Address: invoice.SellerAddress || state.sellerSettings.Address || '',
+        LogoPath: invoice.SellerLogoPath || state.sellerSettings.LogoPath || ''
+      };
       $('previewInvoiceNumber').textContent = invoice.InvoiceNumber || String(invoice.InvoiceId);
       renderItems();
       renderPreview();
