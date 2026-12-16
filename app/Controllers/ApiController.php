@@ -49,12 +49,12 @@ final class ApiController
             if ($method === 'GET' && $path === '/api/local-products') {
                 $term = trim((string)($_GET['q'] ?? ''));
                 if ($term === '') $this->respond(['items' => []]);
-                if ($this->localProducts === null) throw new \\RuntimeException('اتصال دیتابیس کالاهای محلی برقرار نیست.');
+                if ($this->localProducts === null) throw new \RuntimeException('اتصال دیتابیس کالاهای محلی برقرار نیست.');
                 $this->respond(['items' => $this->localProducts->search($term)]);
             }
             if ($method === 'POST' && $path === '/api/local-products') {
                 $input = json_decode(file_get_contents('php://input'), true, 512, JSON_THROW_ON_ERROR);
-                if ($this->localProducts === null) throw new \\RuntimeException('اتصال دیتابیس کالاهای محلی برقرار نیست.');
+                if ($this->localProducts === null) throw new \RuntimeException('اتصال دیتابیس کالاهای محلی برقرار نیست.');
                 $id = $this->localProducts->create(is_array($input) ? $input : []);
                 $this->respond(['success' => true, 'product_id' => $id], 201);
             }
