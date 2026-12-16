@@ -168,3 +168,7 @@ dialog label { margin: 12px 0; }
 .calendar-day:hover{color:#fff;background:#2458a6}
 .calendar-day.selected{color:#fff;background:#2458a6;font-weight:800}
 @media print{.jalali-calendar{display:none!important}}
+
+
+.seller-logo{display:block;max-width:96px;max-height:64px;object-fit:contain;margin:0 0 8px auto}
+.seller-logo[hidden]{display:none}
