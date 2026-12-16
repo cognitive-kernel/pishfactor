@@ -7,13 +7,15 @@ use App\Repositories\InvoiceRepository;
 use App\Repositories\LocalProductRepository;
 use App\Repositories\ProductRepository;
 use App\Services\InvoiceService;
+use InvalidArgumentException;
+use JsonException;
 use Throwable;
 
 final class ApiController
 {
     public function __construct(
         private ProductRepository $products,
-        private LocalProductRepository $localProducts,
+        private ?LocalProductRepository $localProducts,
         private ?InvoiceRepository $invoices,
         private InvoiceService $service
     ) {}
@@ -28,7 +30,7 @@ final class ApiController
                 $rahkaranItems = $this->products->search($term);
                 foreach ($rahkaranItems as &$item) $item['Source'] = 'Rahkaran';
                 unset($item);
-                $localItems = $this->localProducts->search($term);
+                $localItems = $this->localProducts?->search($term) ?? [];
                 $latestByCode = [];
                 foreach (array_merge($localItems, $rahkaranItems) as $item) {
                     $code = trim((string)($item['ProductCode'] ?? ''));
@@ -47,10 +49,12 @@ final class ApiController
             if ($method === 'GET' && $path === '/api/local-products') {
                 $term = trim((string)($_GET['q'] ?? ''));
                 if ($term === '') $this->respond(['items' => []]);
+                if ($this->localProducts === null) throw new \\RuntimeException('اتصال دیتابیس کالاهای محلی برقرار نیست.');
                 $this->respond(['items' => $this->localProducts->search($term)]);
             }
             if ($method === 'POST' && $path === '/api/local-products') {
                 $input = json_decode(file_get_contents('php://input'), true, 512, JSON_THROW_ON_ERROR);
+                if ($this->localProducts === null) throw new \\RuntimeException('اتصال دیتابیس کالاهای محلی برقرار نیست.');
                 $id = $this->localProducts->create(is_array($input) ? $input : []);
                 $this->respond(['success' => true, 'product_id' => $id], 201);
             }
@@ -71,7 +75,7 @@ final class ApiController
                 $input = json_decode(file_get_contents('php://input'), true, 512, JSON_THROW_ON_ERROR);
                 [$invoice, $items] = $this->service->validateAndCalculate($input);
                 $id = ($this->invoices ?? throw new \RuntimeException('اتصال دیتابیس پیش‌فاکتور برقرار نیست.'))->create($invoice, $items);
-                $this->respond(['success' => true, 'invoice_id' => $id], 201);
+                $this->respond(['success' => true, 'invoice_id' => $id, 'invoice_number' => 'PF-' . str_pad((string)$id, 8, '0', STR_PAD_LEFT)], 201);
             }
             if ($method === 'GET' && $path === '/api/settings') {
                 $this->respond(['settings' => ($this->invoices ?? throw new \RuntimeException('اتصال دیتابیس پیش‌فاکتور برقرار نیست.'))->getSettings()]);
@@ -91,9 +95,13 @@ final class ApiController
                 $this->respond(['success' => true]);
             }
             $this->respond(['error' => 'مسیر درخواست پیدا نشد.'], 404);
+        } catch (JsonException $e) {
+            $this->respond(['error' => 'ساختار اطلاعات ارسالی معتبر نیست.'], 400);
+        } catch (InvalidArgumentException $e) {
+            $this->respond(['error' => $e->getMessage()], 422);
         } catch (Throwable $e) {
-            http_response_code(400);
-            $this->respond(['error' => $e->getMessage()]);
+            error_log((string)$e);
+            $this->respond(['error' => 'خطای داخلی سرور رخ داد. جزئیات در گزارش سرور ثبت شده است.'], 500);
         }
     }
 

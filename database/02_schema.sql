@@ -30,6 +30,16 @@ BEGIN
 END;
 GO
 
+/* Preserve the seller details that were used when each invoice was issued. */
+IF COL_LENGTH(N'dbo.Invoices', N'SellerCompanyName') IS NULL ALTER TABLE dbo.Invoices ADD SellerCompanyName NVARCHAR(200) NULL;
+IF COL_LENGTH(N'dbo.Invoices', N'SellerEconomicCode') IS NULL ALTER TABLE dbo.Invoices ADD SellerEconomicCode NVARCHAR(50) NULL;
+IF COL_LENGTH(N'dbo.Invoices', N'SellerNationalId') IS NULL ALTER TABLE dbo.Invoices ADD SellerNationalId NVARCHAR(50) NULL;
+IF COL_LENGTH(N'dbo.Invoices', N'SellerRegistrationNumber') IS NULL ALTER TABLE dbo.Invoices ADD SellerRegistrationNumber NVARCHAR(50) NULL;
+IF COL_LENGTH(N'dbo.Invoices', N'SellerPhone') IS NULL ALTER TABLE dbo.Invoices ADD SellerPhone NVARCHAR(50) NULL;
+IF COL_LENGTH(N'dbo.Invoices', N'SellerAddress') IS NULL ALTER TABLE dbo.Invoices ADD SellerAddress NVARCHAR(1000) NULL;
+IF COL_LENGTH(N'dbo.Invoices', N'SellerLogoPath') IS NULL ALTER TABLE dbo.Invoices ADD SellerLogoPath NVARCHAR(500) NULL;
+GO
+
 IF COL_LENGTH(N'dbo.Invoices', N'FreightAmount') IS NULL
     ALTER TABLE dbo.Invoices ADD FreightAmount DECIMAL(19,2) NOT NULL CONSTRAINT DF_Invoices_Freight_Migration DEFAULT (0);
 GO
