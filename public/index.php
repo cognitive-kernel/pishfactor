@@ -29,14 +29,29 @@ if ($uri === '//') $uri = '/';
 
 try {
     if (str_starts_with($uri, '/api/')) {
-        $appDb = Database::connect($config['app']);
-        $sourceDb = $uri === '/api/products' ? Database::connect($config['rahkaran']) : null;
-        $controller = new ApiController(
-            new ProductRepository($sourceDb ?? $appDb),
-            new LocalProductRepository($appDb),
-            new InvoiceRepository($appDb),
-            new InvoiceService()
-        );
+        if ($uri === '/api/products') {
+            $sourceDb = Database::connect($config['rahkaran']);
+            $appDb = null;
+            try {
+                $appDb = Database::connect($config['app']);
+            } catch (Throwable $e) {
+                error_log('PishFactor local product database unavailable: ' . $e->getMessage());
+            }
+            $controller = new ApiController(
+                new ProductRepository($sourceDb),
+                $appDb ? new LocalProductRepository($appDb) : null,
+                null,
+                new InvoiceService()
+            );
+        } else {
+            $appDb = Database::connect($config['app']);
+            $controller = new ApiController(
+                new ProductRepository($appDb),
+                new LocalProductRepository($appDb),
+                new InvoiceRepository($appDb),
+                new InvoiceService()
+            );
+        }
         $controller->dispatch($_SERVER['REQUEST_METHOD'] ?? 'GET', $uri);
     }
 } catch (Throwable $e) {
