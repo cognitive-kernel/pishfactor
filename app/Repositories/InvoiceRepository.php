@@ -13,15 +13,22 @@ final class InvoiceRepository
     {
         $this->db->beginTransaction();
         try {
-            $sql = 'INSERT INTO dbo.Invoices (InvoiceNumber, InvoiceDate, CustomerName, CustomerNationalId, CustomerPhone, CustomerAddress, Notes, Subtotal, DiscountAmount, FreightAmount, TaxRate, TaxAmount, TotalAmount, CreatedAt) OUTPUT INSERTED.InvoiceId VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIME())';
+            $seller = $this->getSettings() ?? [];
+            $sql = 'INSERT INTO dbo.Invoices (InvoiceNumber, InvoiceDate, CustomerName, CustomerNationalId, CustomerPhone, CustomerAddress, Notes, Subtotal, DiscountAmount, FreightAmount, TaxRate, TaxAmount, TotalAmount, SellerCompanyName, SellerEconomicCode, SellerNationalId, SellerRegistrationNumber, SellerPhone, SellerAddress, SellerLogoPath, CreatedAt) OUTPUT INSERTED.InvoiceId VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIME())';
             $stmt = $this->db->prepare($sql);
             $stmt->execute([
-                $invoice['invoice_number'], $invoice['invoice_date'], $invoice['customer_name'],
+                $invoice['invoice_date'], $invoice['customer_name'],
                 $invoice['customer_national_id'], $invoice['customer_phone'], $invoice['customer_address'],
                 $invoice['notes'], $invoice['subtotal'], $invoice['discount_amount'], $invoice['freight_amount'],
                 $invoice['tax_rate'], $invoice['tax_amount'], $invoice['total_amount'],
+                $seller['CompanyName'] ?? null, $seller['EconomicCode'] ?? null, $seller['NationalId'] ?? null,
+                $seller['RegistrationNumber'] ?? null, $seller['Phone'] ?? null, $seller['Address'] ?? null,
+                $seller['LogoPath'] ?? null,
             ]);
             $id = (int)$stmt->fetchColumn();
+            $number = 'PF-' . str_pad((string)$id, 8, '0', STR_PAD_LEFT);
+            $numberStmt = $this->db->prepare('UPDATE dbo.Invoices SET InvoiceNumber = ? WHERE InvoiceId = ?');
+            $numberStmt->execute([$number, $id]);
             $itemSql = 'INSERT INTO dbo.InvoiceItems (InvoiceId, ProductCode, ProductName, Unit, Quantity, UnitPrice, LineTotal) VALUES (?, ?, ?, ?, ?, ?, ?)';
             $itemStmt = $this->db->prepare($itemSql);
             foreach ($items as $item) {
