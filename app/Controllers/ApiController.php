@@ -7,6 +7,8 @@ use App\Repositories\InvoiceRepository;
 use App\Repositories\LocalProductRepository;
 use App\Repositories\ProductRepository;
 use App\Services\InvoiceService;
+use InvalidArgumentException;
+use JsonException;
 use Throwable;
 
 final class ApiController
@@ -91,9 +93,13 @@ final class ApiController
                 $this->respond(['success' => true]);
             }
             $this->respond(['error' => 'مسیر درخواست پیدا نشد.'], 404);
+        } catch (JsonException $e) {
+            $this->respond(['error' => 'ساختار اطلاعات ارسالی معتبر نیست.'], 400);
+        } catch (InvalidArgumentException $e) {
+            $this->respond(['error' => $e->getMessage()], 422);
         } catch (Throwable $e) {
-            http_response_code(400);
-            $this->respond(['error' => $e->getMessage()]);
+            error_log((string)$e);
+            $this->respond(['error' => 'خطای داخلی سرور رخ داد. جزئیات در گزارش سرور ثبت شده است.'], 500);
         }
     }
 
