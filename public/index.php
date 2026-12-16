@@ -114,7 +114,7 @@ try {
       <section class="preview-panel">
         <div class="preview-toolbar"><div><span class="live-indicator"></span><strong>پیش‌نمایش زنده</strong><small>تغییرات فرم بلافاصله نمایش داده می‌شود</small></div><span class="preview-tag">A4</span></div>
         <article id="invoicePreview" class="invoice-paper" aria-label="پیش‌نمایش پیش‌فاکتور">
-          <header class="paper-header"><div><h2>پیش‌فاکتور</h2><p>PROFORMA INVOICE</p></div><div class="paper-brand"><strong id="previewSellerName">نام فروشنده</strong><span>شماره: <b id="previewInvoiceNumber">ـــــــ</b></span><span id="previewDate">تاریخ: ــــــــ</span></div></header>
+          <header class="paper-header"><div><h2>پیش‌فاکتور</h2><p>PROFORMA INVOICE</p></div><div class="paper-brand"><img id="previewSellerLogo" class="seller-logo" alt="لوگوی فروشنده" hidden><strong id="previewSellerName">نام فروشنده</strong><span>شماره: <b id="previewInvoiceNumber">ـــــــ</b></span><span id="previewDate">تاریخ: ــــــــ</span></div></header>
           <div id="previewSellerDetails" class="paper-seller"></div>
           <section class="paper-customer"><h3>مشخصات خریدار</h3><div class="paper-customer-grid"><span>نام مشتری</span><strong id="previewCustomerName">—</strong><span>شناسه ملی / اقتصادی</span><strong id="previewCustomerId">—</strong><span>تلفن</span><strong id="previewCustomerPhone">—</strong><span>نشانی</span><strong id="previewCustomerAddress">—</strong></div></section>
           <table class="paper-table"><thead><tr><th>ردیف</th><th>شرح کالا</th><th>تعداد</th><th>واحد</th><th>قیمت واحد</th><th>مبلغ کل</th></tr></thead><tbody id="previewItems"><tr><td colspan="6" class="paper-empty">اقلام پیش‌فاکتور پس از افزودن کالا نمایش داده می‌شوند.</td></tr></tbody></table>
