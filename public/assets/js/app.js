@@ -431,8 +431,8 @@
     localProductForm.elements.product_name.value = button.dataset.name;
     localProductForm.elements.unit_price.value = button.dataset.price;
     localProductForm.elements.product_code.readOnly = true;
-    localProductForm.elements.product_name.readOnly = true;
-    $('localProductMessage').textContent = 'کالا انتخاب شد؛ قیمت جدید و تاریخ ثبت را وارد کنید.';
+    localProductForm.elements.product_name.readOnly = false;
+    $('localProductMessage').textContent = 'نام کالا قابل ویرایش است؛ قیمت جدید و تاریخ ثبت را نیز وارد کنید.';
     $('localProductSearchResults').innerHTML = '';
   });
   $('saveLocalProduct').addEventListener('click', async () => {
