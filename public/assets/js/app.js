@@ -214,7 +214,7 @@
     body.innerHTML = state.items.map((item, index) => `<tr>
       <td>${escapeHtml(item.product_code)}</td><td>${escapeHtml(item.product_name)}</td>
       <td class="muted">نامشخص</td>
-      <td><input data-index="${index}" data-field="quantity" type="number" min="0.001" step="0.001" value="${item.quantity}"></td>
+      <td><input data-index="${index}" data-field="quantity" type="number" min="0.001" step="1" value="${item.quantity}"></td>
       <td>${escapeHtml(item.unit || '—')}</td>
       <td><input data-index="${index}" data-field="unit_price" type="number" min="0" step="0.01" value="${item.unit_price}"></td>
       <td data-line-total="${index}">${money(item.quantity * item.unit_price)}</td>
