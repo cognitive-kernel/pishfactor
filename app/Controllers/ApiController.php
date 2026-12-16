@@ -75,7 +75,7 @@ final class ApiController
                 $input = json_decode(file_get_contents('php://input'), true, 512, JSON_THROW_ON_ERROR);
                 [$invoice, $items] = $this->service->validateAndCalculate($input);
                 $id = ($this->invoices ?? throw new \RuntimeException('اتصال دیتابیس پیش‌فاکتور برقرار نیست.'))->create($invoice, $items);
-                $this->respond(['success' => true, 'invoice_id' => $id], 201);
+                $this->respond(['success' => true, 'invoice_id' => $id, 'invoice_number' => 'PF-' . str_pad((string)$id, 8, '0', STR_PAD_LEFT)], 201);
             }
             if ($method === 'GET' && $path === '/api/settings') {
                 $this->respond(['settings' => ($this->invoices ?? throw new \RuntimeException('اتصال دیتابیس پیش‌فاکتور برقرار نیست.'))->getSettings()]);
